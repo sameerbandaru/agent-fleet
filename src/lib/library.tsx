@@ -13,9 +13,15 @@ import { library as base } from "@openuidev/intelligent-ui-library";
 import { z } from "zod/v4";
 import type { CSSProperties } from "react";
 import {
+  ActionRow,
   AgentPulse,
+  BudgetGauge,
+  ComparisonTable,
   FleetBrief,
   InsightCallout,
+  SessionTable,
+  SpendChart,
+  Timeline,
   TriageCard,
   TriageQueue,
 } from "./fleet-components";
@@ -266,6 +272,12 @@ export const library = base.extend!({
       TriageCard,
       AgentPulse,
       InsightCallout,
+      SessionTable,
+      SpendChart,
+      BudgetGauge,
+      ComparisonTable,
+      Timeline,
+      ActionRow,
     ],
   },
 });

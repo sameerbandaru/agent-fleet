@@ -248,6 +248,30 @@
     "InsightCallout": {
       "signature": "InsightCallout(title: string, detail: string, severity?: \"info\" | \"warning\" | \"danger\")",
       "description": "A short, evidence-backed observation or recommendation."
+    },
+    "SessionTable": {
+      "signature": "SessionTable(rows: {id: string, title: string, provider: string, model?: string, status?: string, tokensIn?: number, tokensOut?: number, toolCalls?: number, startedLabel?: string, cwd?: string, costUsd?: number}[], title?: string)",
+      "description": "Searchable, sortable session table. Pass rows from get_session_table. Row click opens detail."
+    },
+    "SpendChart": {
+      "signature": "SpendChart(title?: string, series: {label: string, tokens: number, costUsd?: number, provider?: string}[], mode?: \"tokens\" | \"cost\")",
+      "description": "Bar chart of tokens or estimated cost over time. Pass series from get_spend_series."
+    },
+    "BudgetGauge": {
+      "signature": "BudgetGauge(used: number, budget?: number, projected?: number, label?: string)",
+      "description": "Daily token budget usage and projected end-of-day state."
+    },
+    "ComparisonTable": {
+      "signature": "ComparisonTable(title?: string, rows: {label: string, sessions: number, tokens: number, costUsd?: number, tokensPerSession?: number}[])",
+      "description": "Provider or model comparison rows from get_agent_comparison."
+    },
+    "Timeline": {
+      "signature": "Timeline(title?: string, events: {label: string, at: string, detail?: string}[])",
+      "description": "A compact lifecycle timeline for a session or agent."
+    },
+    "ActionRow": {
+      "signature": "ActionRow(actions: {label: string, prompt?: string, sessionId?: string, variant?: \"primary\" | \"ghost\" | \"danger\"}[])",
+      "description": "A row of host-handled actions, such as asking a follow-up or opening a session."
     }
   },
   "componentGroups": [
@@ -770,6 +794,24 @@
       },
       "InsightCallout": {
         "$ref": "#/$defs/InsightCallout"
+      },
+      "SessionTable": {
+        "$ref": "#/$defs/SessionTable"
+      },
+      "SpendChart": {
+        "$ref": "#/$defs/SpendChart"
+      },
+      "BudgetGauge": {
+        "$ref": "#/$defs/BudgetGauge"
+      },
+      "ComparisonTable": {
+        "$ref": "#/$defs/ComparisonTable"
+      },
+      "Timeline": {
+        "$ref": "#/$defs/Timeline"
+      },
+      "ActionRow": {
+        "$ref": "#/$defs/ActionRow"
       }
     },
     "required": [
@@ -834,7 +876,13 @@
       "TriageQueue",
       "TriageCard",
       "AgentPulse",
-      "InsightCallout"
+      "InsightCallout",
+      "SessionTable",
+      "SpendChart",
+      "BudgetGauge",
+      "ComparisonTable",
+      "Timeline",
+      "ActionRow"
     ],
     "additionalProperties": false,
     "$defs": {
@@ -2958,6 +3006,267 @@
         ],
         "additionalProperties": false,
         "description": "A short, evidence-backed observation or recommendation."
+      },
+      "SessionTable": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "provider": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string"
+                },
+                "tokensIn": {
+                  "type": "number"
+                },
+                "tokensOut": {
+                  "type": "number"
+                },
+                "toolCalls": {
+                  "type": "number"
+                },
+                "startedLabel": {
+                  "type": "string"
+                },
+                "cwd": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "costUsd": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "provider"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "additionalProperties": false,
+        "description": "Searchable, sortable session table. Pass rows from get_session_table. Row click opens detail."
+      },
+      "SpendChart": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "tokens": {
+                  "type": "number"
+                },
+                "costUsd": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "provider": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "tokens"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "tokens",
+              "cost"
+            ]
+          }
+        },
+        "required": [
+          "series"
+        ],
+        "additionalProperties": false,
+        "description": "Bar chart of tokens or estimated cost over time. Pass series from get_spend_series."
+      },
+      "BudgetGauge": {
+        "type": "object",
+        "properties": {
+          "used": {
+            "type": "number"
+          },
+          "budget": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "projected": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "used"
+        ],
+        "additionalProperties": false,
+        "description": "Daily token budget usage and projected end-of-day state."
+      },
+      "ComparisonTable": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "sessions": {
+                  "type": "number"
+                },
+                "tokens": {
+                  "type": "number"
+                },
+                "costUsd": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "tokensPerSession": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "label",
+                "sessions",
+                "tokens"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "additionalProperties": false,
+        "description": "Provider or model comparison rows from get_agent_comparison."
+      },
+      "Timeline": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "at"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "additionalProperties": false,
+        "description": "A compact lifecycle timeline for a session or agent."
+      },
+      "ActionRow": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "prompt": {
+                  "type": "string"
+                },
+                "sessionId": {
+                  "type": "string"
+                },
+                "variant": {
+                  "type": "string",
+                  "enum": [
+                    "primary",
+                    "ghost",
+                    "danger"
+                  ]
+                }
+              },
+              "required": [
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "actions"
+        ],
+        "additionalProperties": false,
+        "description": "A row of host-handled actions, such as asking a follow-up or opening a session."
       }
     },
     "functions": {
