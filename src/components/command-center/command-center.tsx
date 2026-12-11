@@ -38,6 +38,7 @@ function CommandCenterInner({
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const [filter, setFilter] = useState<{ provider?: string; search?: string }>({});
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
   const [building, setBuilding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const artifacts = useArtifactList({ filter: { type: "dashboard" } });
@@ -74,6 +75,24 @@ function CommandCenterInner({
   const ask = useCallback((prompt: string) => {
     setPendingPrompt(prompt);
     setDetailId(null);
+    setChatOpen(true);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = target && /INPUT|TEXTAREA|SELECT/.test(target.tagName);
+      if (event.key === "/" && !typing) {
+        event.preventDefault();
+        setChatOpen(true);
+        const composer = document.querySelector<HTMLElement>(
+          ".fleet-chat-pane textarea, .fleet-chat-pane [contenteditable='true']",
+        );
+        composer?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
   const showInBoard = useCallback(
     (next: { provider?: string; search?: string }) => setFilter(next),
@@ -97,6 +116,18 @@ function CommandCenterInner({
             <h1>What needs you today?</h1>
           </div>
           <div className="fleet-top-actions">
+            <select
+              className="fleet-mobile-view-select"
+              value={active?.id ?? ""}
+              onChange={(event) => setActive({ id: event.target.value })}
+              aria-label="Select board"
+            >
+              {artifacts.artifacts.map((artifact) => (
+                <option key={artifact.id} value={artifact.id}>
+                  {artifact.title}
+                </option>
+              ))}
+            </select>
             <span className={`fleet-badge ${mode}`}>{mode === "live" ? "Live" : "Demo"}</span>
             <button type="button" onClick={refresh}>
               Refresh
@@ -129,7 +160,7 @@ function CommandCenterInner({
           />
         </FleetActionProvider>
       </main>
-      <aside className="fleet-chat-pane">
+      <aside className={`fleet-chat-pane ${chatOpen ? "open" : ""}`}>
         <AgentChat
           variant="panel"
           onOpenDashboard={openDashboard}
@@ -137,6 +168,13 @@ function CommandCenterInner({
           onPendingPromptConsumed={() => setPendingPrompt(null)}
         />
       </aside>
+      <button
+        type="button"
+        className="fleet-chat-toggle"
+        onClick={() => setChatOpen((open) => !open)}
+      >
+        {chatOpen ? "Close chat" : "Ask your fleet"}
+      </button>
     </div>
   );
 }

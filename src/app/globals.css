@@ -583,3 +583,112 @@ body {
   font-size: 12px;
   z-index: 80;
 }
+
+.fleet-loading,
+.fleet-error-page {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  color: var(--fleet-muted);
+}
+
+.fleet-loading-mark {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--fleet-accent);
+  color: #111;
+  font-weight: 900;
+}
+
+.fleet-loading-bar {
+  width: 180px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--fleet-panel-2);
+  overflow: hidden;
+  position: relative;
+}
+
+.fleet-loading-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--fleet-accent);
+  animation: fleet-load 1.2s ease-in-out infinite;
+  transform-origin: left;
+}
+
+@keyframes fleet-load {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.fleet-error-page h1 {
+  color: var(--fleet-text);
+  font-size: 24px;
+}
+
+.fleet-error-page button {
+  border: 1px solid var(--fleet-border);
+  background: var(--fleet-panel);
+  color: var(--fleet-text);
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.fleet-chat-toggle {
+  display: none;
+}
+
+.fleet-mobile-view-select {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .fleet-chat-pane {
+    display: none;
+  }
+  .fleet-chat-pane.open {
+    display: block;
+  }
+  .fleet-chat-toggle {
+    display: block;
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 45;
+    border: 1px solid transparent;
+    background: var(--fleet-accent);
+    color: #111;
+    border-radius: 999px;
+    padding: 11px 16px;
+    font-weight: 800;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+  }
+}
+
+@media (max-width: 760px) {
+  .fleet-mobile-view-select {
+    display: block;
+    width: 100%;
+    background: var(--fleet-panel);
+    color: var(--fleet-text);
+    border: 1px solid var(--fleet-border);
+    border-radius: 8px;
+    padding: 8px;
+  }
+  .fleet-top-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
