@@ -50,8 +50,12 @@ const hourFloor = (d) => {
   x.setMinutes(0, 0, 0);
   return x.toISOString();
 };
-const statusFor = (lastActivityMs) =>
-  Date.now() - lastActivityMs < 15 * 60000 ? "idle" : "ended";
+const statusFor = (lastActivityMs) => {
+  const age = Date.now() - lastActivityMs;
+  if (age < 2 * 60000) return "running";
+  if (age < 30 * 60000) return "idle";
+  return "ended";
+};
 
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
