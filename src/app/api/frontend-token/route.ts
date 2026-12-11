@@ -10,12 +10,18 @@ import { NextResponse } from "next/server";
 export async function POST() {
   try {
     const { token, expires_at } = await openui.createFrontendToken({ userId });
-    return NextResponse.json({ token, expires_at });
+    return NextResponse.json(
+      { token, expires_at },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch (error) {
     // A missing THESYS_API_KEY has no status: let it surface as is.
     const status = (error as { status?: number }).status;
     if (status === undefined) throw error;
     console.error("[frontend-token] mint failed:", status, (error as Error).message);
-    return NextResponse.json({ error: { message: (error as Error).message } }, { status });
+    return NextResponse.json(
+      { error: { message: (error as Error).message } },
+      { status, headers: { "Cache-Control": "private, no-store" } },
+    );
   }
 }

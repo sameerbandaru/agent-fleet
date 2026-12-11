@@ -186,7 +186,11 @@ export function buildTriage(input: TriageInput): TriageResult {
       input.settings.sessionTokenThreshold,
       input.medianSessionTokens * 3,
     );
-    if (tokens > 0 && tokens >= outlierFloor) {
+    if (
+      tokens > 0 &&
+      tokens >= outlierFloor &&
+      ageMs(s.lastActivityAt, input.now) <= 24 * 3600_000
+    ) {
       reasons.push({
         kind: "token_outlier",
         severity: "high",

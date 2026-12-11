@@ -90,7 +90,22 @@ export async function getTriageQueue(
     settings: ctx.settings,
     includeReviewed: opts.includeReviewed,
   });
-  const attention = result.counts.critical + result.counts.high + result.counts.medium;
+  const visibleItems = result.items.slice(0, 7);
+  const visibleCounts: Record<"critical" | "high" | "medium" | "low" | "info", number> = {
+    critical: 0,
+    high: 0,
+    medium: 0,
+    low: 0,
+    info: 0,
+  };
+  for (const item of visibleItems) visibleCounts[item.severity]++;
+  const attention = visibleCounts.critical + visibleCounts.high + visibleCounts.medium;
+  const headline =
+    attention === 0
+      ? "You're all caught up"
+      : attention === 1
+        ? "1 thing needs you"
+        : `${attention} things need you`;
   const sinceVisit = ctx.settings.previousVisitAt;
   const sinceSessions = sinceVisit
     ? ctx.fleet.sessions.filter(
@@ -116,11 +131,11 @@ export async function getTriageQueue(
   return {
     mode: ctx.fleet.mode,
     generatedAt: ctx.fleet.generatedAt,
-    headline: result.headline,
+    headline,
     subhead:
       attention === 0
         ? "Nothing is on fire. Your fleet is humming."
-        : `${result.counts.critical} critical · ${result.counts.high} high · ${result.counts.medium} to review`,
+        : `${result.counts.critical} critical · ${result.counts.high} high · ${result.counts.medium} to review · ${result.items.length} total`,
     stats: [
       { label: "Needs attention", value: String(attention) },
       { label: "Tokens today", value: formatCompact(ctx.todayTokens) },
@@ -137,8 +152,9 @@ export async function getTriageQueue(
         value: sinceLastVisit ? `${sinceLastVisit.sessions} sessions` : "—",
       },
     ],
-    counts: result.counts,
-    items: result.items.map(enrich),
+    counts: visibleCounts,
+    totalItems: result.items.length,
+    items: visibleItems.map(enrich),
     pinned: result.pinned.map(enrich),
     sinceLastVisit,
     todayTokens: ctx.todayTokens,
