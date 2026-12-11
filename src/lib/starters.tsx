@@ -1,18 +1,21 @@
 // One mark for both themes: the mascot reads on light and dark surfaces.
 export const OPENUI_LOGO = "/openui-logo.svg";
 
-// No icon: starters show the default lightbulb.
 export const STARTERS = [
   {
-    displayText: "Show my agent fleet overview",
-    prompt: "Give me an overview of my coding agent fleet in the last 24 hours.",
+    displayText: "What needs me today?",
+    prompt: "Build my morning brief: what needs my attention across the fleet today?",
   },
   {
-    displayText: "Which agent burned the most tokens?",
-    prompt: "Which of my agents used the most tokens recently? Show the hourly usage too.",
+    displayText: "Where did my tokens go?",
+    prompt: "Show my token spend by agent and model for the last 7 days.",
+  },
+  {
+    displayText: "Compare my agents",
+    prompt: "Compare Claude Code, OpenCode, and Droid over the last 7 days.",
   },
   {
     displayText: "Show recent Claude Code sessions",
-    prompt: "Show my recent Claude Code sessions with their token usage and status.",
+    prompt: "Show my recent Claude Code sessions with token usage, cost, and status.",
   },
 ];

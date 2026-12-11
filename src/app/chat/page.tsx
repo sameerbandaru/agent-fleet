@@ -1,9 +1,13 @@
 import "@openuidev/react-ui/styles/index.css";
 
-import CloudChat from "@/components/cloud-chat";
+import AgentChat from "@/components/agent-chat";
 
 export const dynamic = "force-dynamic";
 
 export default function ChatPage() {
-  return <CloudChat />;
+  return (
+    <div style={{ height: "100dvh" }}>
+      <AgentChat variant="full" />
+    </div>
+  );
 }
