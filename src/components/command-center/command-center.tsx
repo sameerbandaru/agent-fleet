@@ -42,12 +42,11 @@ function CommandCenterInner({
   const [building, setBuilding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const artifacts = useArtifactList({ filter: { type: "dashboard" } });
-
-  useEffect(() => {
-    if (!active && artifacts.artifacts.length > 0) {
-      setActive({ id: artifacts.artifacts[0].id });
-    }
-  }, [active, artifacts.artifacts]);
+  const defaultArtifact =
+    artifacts.artifacts.find((artifact) => artifact.title === "Morning Brief") ??
+    artifacts.artifacts[0];
+  const resolvedActive: DashboardArtifactRef | null =
+    active ?? (defaultArtifact ? { id: defaultArtifact.id } : null);
 
   useEffect(() => {
     if (mode === "live") void recordVisitAction().catch(() => undefined);
@@ -103,7 +102,7 @@ function CommandCenterInner({
   return (
     <div className="command-center">
       <ViewsRail
-        activeId={active?.id}
+        activeId={resolvedActive?.id}
         mode={mode}
         building={building}
         onSelect={(id) => setActive({ id })}
@@ -118,7 +117,7 @@ function CommandCenterInner({
           <div className="fleet-top-actions">
             <select
               className="fleet-mobile-view-select"
-              value={active?.id ?? ""}
+              value={resolvedActive?.id ?? ""}
               onChange={(event) => setActive({ id: event.target.value })}
               aria-label="Select board"
             >
@@ -146,7 +145,7 @@ function CommandCenterInner({
           onError={setNotice}
         >
           <FleetCanvas
-            artifact={active}
+            artifact={resolvedActive}
             refreshKey={refreshKey}
             onBuild={() => void build()}
             building={building}

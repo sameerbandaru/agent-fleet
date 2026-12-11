@@ -15,14 +15,25 @@ type Detail = Extract<
   { ok: true }
 >["session"];
 
-export function SessionDetailDrawer({
+export function SessionDetailDrawer(props: {
+  sessionId: string | null;
+  mode: "live" | "demo";
+  onClose: () => void;
+  onChanged: () => void;
+  onAsk: (prompt: string) => void;
+}) {
+  if (!props.sessionId) return null;
+  return <SessionDetailDrawerInner key={props.sessionId} {...props} sessionId={props.sessionId} />;
+}
+
+function SessionDetailDrawerInner({
   sessionId,
   mode,
   onClose,
   onChanged,
   onAsk,
 }: {
-  sessionId: string | null;
+  sessionId: string;
   mode: "live" | "demo";
   onClose: () => void;
   onChanged: () => void;
@@ -30,28 +41,27 @@ export function SessionDetailDrawer({
 }) {
   const [data, setData] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [note, setNote] = useState("");
 
   useEffect(() => {
-    if (!sessionId) {
-      setData(null);
-      setError(null);
-      return;
-    }
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-    void getSessionDetailAction(sessionId).then((result) => {
-      if (cancelled) return;
-      if (result.ok) {
-        setData(result.session);
-        setNote(result.session.triage?.note ?? "");
-      } else {
-        setError(result.error);
-      }
-      setLoading(false);
-    });
+    void getSessionDetailAction(sessionId)
+      .then((result) => {
+        if (cancelled) return;
+        if (result.ok) {
+          setData(result.session);
+          setNote(result.session.triage?.note ?? "");
+        } else {
+          setError(result.error);
+        }
+        setLoading(false);
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return;
+        setError(cause instanceof Error ? cause.message : "Failed to load session");
+        setLoading(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -64,8 +74,6 @@ export function SessionDetailDrawer({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-
-  if (!sessionId) return null;
 
   return (
     <div className="fleet-drawer-overlay" onClick={onClose}>

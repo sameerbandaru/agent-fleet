@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AgentInterface,
   fetchLLM,
@@ -90,7 +90,9 @@ export default function AgentChat({
   const { setPreference, mode } = useThemeModePreference();
   const [selectedModel, setSelectedModel] = usePersistedModel();
   const onOpenRef = useRef(onOpenDashboard);
-  onOpenRef.current = onOpenDashboard;
+  useEffect(() => {
+    onOpenRef.current = onOpenDashboard;
+  }, [onOpenDashboard]);
 
   const llm = fetchLLM({
     url: "/api/chat",
@@ -105,14 +107,13 @@ export default function AgentChat({
     features: { artifact: true },
   });
 
-  const renderersRef = useRef<DashboardRenderer[] | null>(null);
-  if (!renderersRef.current) {
+  const [renderers] = useState<DashboardRenderer[]>(() => {
     const base = defineLiveArtifactRenderer({
       library,
       interpreter: { url: "/api/interpreter" },
       label: "Fleet board",
     });
-    renderersRef.current = [
+    return [
       {
         ...base,
         preview: (props, controls) => (
@@ -125,7 +126,7 @@ export default function AgentChat({
         ),
       },
     ];
-  }
+  });
 
   const modelSwitcher = (
     <ModelSwitcher models={MODEL_OPTIONS} value={selectedModel} onValueChange={setSelectedModel} />
@@ -138,7 +139,7 @@ export default function AgentChat({
           storage={storage}
           llm={llm}
           componentLibrary={library}
-          artifactRenderers={renderersRef.current ?? []}
+          artifactRenderers={renderers}
           logoUrl={OPENUI_LOGO}
           theme={{ mode }}
           starters={STARTERS}

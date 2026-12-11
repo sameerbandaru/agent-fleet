@@ -1785,7 +1785,7 @@ export async function POST(request: Request) {
       signal: request.signal,
       timeoutMs: 60_000,
     });
-    return Response.json(result, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ result }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const status = (error as { status?: number }).status ?? 500;
     return Response.json(

@@ -46,7 +46,7 @@ export const SessionTable = defineComponent({
       if (actions?.filter?.provider) setProvider(actions.filter.provider);
     }, [actions?.filter?.provider]);
 
-    const rowsData = props.rows ?? [];
+    const rowsData = useMemo(() => props.rows ?? [], [props.rows]);
     const providers = useMemo(
       () => ["all", ...Array.from(new Set(rowsData.map((r) => r.provider)))],
       [rowsData],

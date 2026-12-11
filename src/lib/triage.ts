@@ -372,6 +372,7 @@ export async function getAgentComparison(opts: { windowDays?: number } = {}) {
 }
 
 export async function getBudgetStatus(_opts: { windowDays?: number } = {}) {
+  void _opts;
   const ctx = await getTriageContext();
   const budget = ctx.settings.dailyTokenBudget;
   const used = ctx.todayTokens;
