@@ -20,6 +20,7 @@ export const ComparisonTable = defineComponent({
     ),
   }),
   component: function ComparisonTableView({ props }) {
+    const rows = props.rows ?? [];
     return (
       <div style={panelStyle}>
         {props.title ? <div style={{ ...titleStyle, marginBottom: 12 }}>{props.title}</div> : null}
@@ -34,7 +35,7 @@ export const ComparisonTable = defineComponent({
             </tr>
           </thead>
           <tbody>
-            {props.rows.map((row) => (
+            {rows.map((row) => (
               <tr key={row.label} style={{ borderTop: "1px solid var(--fleet-border, #2a3042)" }}>
                 <td style={{ padding: "8px" }}>{row.label}</td>
                 <td style={{ padding: "8px", textAlign: "right" }}>{row.sessions}</td>
@@ -47,7 +48,7 @@ export const ComparisonTable = defineComponent({
             ))}
           </tbody>
         </table>
-        {props.rows.length === 0 ? (
+        {rows.length === 0 ? (
           <div style={{ ...mutedStyle, padding: 16 }}>No comparison data.</div>
         ) : null}
       </div>

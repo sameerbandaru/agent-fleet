@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { OpenUICloudProvider, useArtifactList } from "@openuidev/react-ui/cloud";
 import AgentChat, { type DashboardArtifactRef } from "@/components/agent-chat";
 import { createMorningBriefAction } from "@/app/actions/dashboards";
 import { recordVisitAction } from "@/app/actions/triage";
-import { FleetActionContext } from "@/lib/fleet-action-context";
+import { FleetActionProvider } from "./fleet-action-provider";
 import { FleetCanvas } from "./fleet-canvas";
+import { SessionDetailDrawer } from "./session-detail-drawer";
 import { ViewsRail } from "./views-rail";
 
 export function CommandCenter({
@@ -36,6 +37,7 @@ function CommandCenterInner({
   const [refreshKey, setRefreshKey] = useState(0);
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const [filter, setFilter] = useState<{ provider?: string; search?: string }>({});
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [building, setBuilding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const artifacts = useArtifactList({ filter: { type: "dashboard" } });
@@ -69,17 +71,15 @@ function CommandCenterInner({
     }
   }, [artifacts]);
 
-  const ask = useCallback((prompt: string) => setPendingPrompt(prompt), []);
+  const ask = useCallback((prompt: string) => {
+    setPendingPrompt(prompt);
+    setDetailId(null);
+  }, []);
   const showInBoard = useCallback(
     (next: { provider?: string; search?: string }) => setFilter(next),
     [],
   );
   const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
-
-  const handlers = useMemo(
-    () => ({ ask, showInBoard, filter, mode, refresh }),
-    [ask, showInBoard, filter, mode, refresh],
-  );
 
   return (
     <div className="command-center">
@@ -105,14 +105,29 @@ function CommandCenterInner({
           </div>
         </header>
         {notice ? <div className="fleet-notice">{notice}</div> : null}
-        <FleetActionContext.Provider value={handlers}>
+        <FleetActionProvider
+          mode={mode}
+          filter={filter}
+          onAsk={ask}
+          onShowInBoard={showInBoard}
+          onRefresh={refresh}
+          onOpenSession={setDetailId}
+          onError={setNotice}
+        >
           <FleetCanvas
             artifact={active}
             refreshKey={refreshKey}
             onBuild={() => void build()}
             building={building}
           />
-        </FleetActionContext.Provider>
+          <SessionDetailDrawer
+            sessionId={detailId}
+            mode={mode}
+            onClose={() => setDetailId(null)}
+            onChanged={refresh}
+            onAsk={ask}
+          />
+        </FleetActionProvider>
       </main>
       <aside className="fleet-chat-pane">
         <AgentChat

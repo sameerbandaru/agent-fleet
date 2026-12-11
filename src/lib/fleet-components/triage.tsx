@@ -51,6 +51,7 @@ function TriageCardView({
 }) {
   const color = severityColor(item.severity);
   const demo = actions?.mode === "demo";
+  const reasons = item.reasons ?? [];
   return (
     <div style={{ ...panelStyle, borderLeft: `4px solid ${color}` }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
@@ -67,7 +68,7 @@ function TriageCardView({
           ) : null}
         </div>
       </div>
-      {item.reasons.map((reason) => (
+      {reasons.map((reason) => (
         <div key={reason.kind} style={{ marginTop: 10 }}>
           <div style={{ color, fontWeight: 600, fontSize: 13 }}>{reason.title}</div>
           <div style={{ ...mutedStyle, marginTop: 2, lineHeight: 1.6 }}>{reason.detail}</div>
@@ -143,19 +144,18 @@ export const TriageQueue = defineComponent({
   }),
   component: function TriageQueueView({ props }) {
     const actions = useFleetActions();
+    const items = props.items ?? [];
     return (
       <div style={{ display: "grid", gap: 12 }}>
         {props.title ? <div style={titleStyle}>{props.title}</div> : null}
-        {props.items.length === 0 ? (
+        {items.length === 0 ? (
           <div style={{ ...panelStyle, ...mutedStyle }}>
             {props.emptyText ?? "Nothing needs attention right now."}
           </div>
         ) : (
-          props.items.map((item) => (
-            <TriageCardView key={item.id} item={item} actions={actions} />
-          ))
+          items.map((item) => <TriageCardView key={item.id} item={item} actions={actions} />)
         )}
-        {props.items.length === 7 && actions?.ask ? (
+        {items.length === 7 && actions?.ask ? (
           <button
             type="button"
             style={{ ...buttonStyle(), justifySelf: "start" }}

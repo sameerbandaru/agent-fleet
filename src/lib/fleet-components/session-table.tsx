@@ -46,13 +46,14 @@ export const SessionTable = defineComponent({
       if (actions?.filter?.provider) setProvider(actions.filter.provider);
     }, [actions?.filter?.provider]);
 
+    const rowsData = props.rows ?? [];
     const providers = useMemo(
-      () => ["all", ...Array.from(new Set(props.rows.map((r) => r.provider)))],
-      [props.rows],
+      () => ["all", ...Array.from(new Set(rowsData.map((r) => r.provider)))],
+      [rowsData],
     );
 
     const rows = useMemo(() => {
-      let out = props.rows.filter(
+      let out = rowsData.filter(
         (r) =>
           (provider === "all" || r.provider === provider) &&
           (search === "" ||
@@ -69,7 +70,7 @@ export const SessionTable = defineComponent({
         out = [...out].sort((a, b) => (b.toolCalls ?? 0) - (a.toolCalls ?? 0));
       }
       return out;
-    }, [props.rows, provider, search, sort]);
+    }, [rowsData, provider, search, sort]);
 
     return (
       <div style={panelStyle}>

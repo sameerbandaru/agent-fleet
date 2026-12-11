@@ -14,11 +14,12 @@ export const Timeline = defineComponent({
     ),
   }),
   component: function TimelineView({ props }) {
+    const events = props.events ?? [];
     return (
       <div style={panelStyle}>
         {props.title ? <div style={{ ...titleStyle, marginBottom: 10 }}>{props.title}</div> : null}
         <div style={{ display: "grid", gap: 10 }}>
-          {props.events.map((event, i) => (
+          {events.map((event, i) => (
             <div key={`${event.label}-${i}`} style={{ display: "flex", gap: 10 }}>
               <div
                 style={{

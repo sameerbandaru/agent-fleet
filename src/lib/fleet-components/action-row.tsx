@@ -21,10 +21,11 @@ export const ActionRow = defineComponent({
   }),
   component: function ActionRowView({ props }) {
     const handlers = useFleetActions();
+    const actions = props.actions ?? [];
     if (!handlers) return null;
     return (
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {props.actions.map((action, i) => (
+        {actions.map((action, i) => (
           <button
             key={`${action.label}-${i}`}
             type="button"

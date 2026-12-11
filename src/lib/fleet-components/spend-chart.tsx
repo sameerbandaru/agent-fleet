@@ -24,7 +24,8 @@ export const SpendChart = defineComponent({
   component: function SpendChartView({ props }) {
     const actions = useFleetActions();
     const mode = props.mode ?? "tokens";
-    const values = props.series.map((p) => (mode === "cost" ? p.costUsd ?? 0 : p.tokens));
+    const series = props.series ?? [];
+    const values = series.map((p) => (mode === "cost" ? p.costUsd ?? 0 : p.tokens));
     const max = Math.max(1, ...values);
     return (
       <div style={panelStyle}>
@@ -38,7 +39,7 @@ export const SpendChart = defineComponent({
             marginTop: 16,
           }}
         >
-          {props.series.map((point, i) => {
+          {series.map((point, i) => {
             const value = values[i];
             return (
               <button
@@ -62,12 +63,12 @@ export const SpendChart = defineComponent({
           })}
         </div>
         <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
-          {props.series.map((point, i) => (
+          {series.map((point, i) => (
             <div
               key={`${point.label}-${i}`}
               style={{ ...mutedStyle, flex: 1, textAlign: "center", fontSize: 9 }}
             >
-              {i % Math.max(1, Math.ceil(props.series.length / 8)) === 0 ? point.label : ""}
+              {i % Math.max(1, Math.ceil(series.length / 8)) === 0 ? point.label : ""}
             </div>
           ))}
         </div>
