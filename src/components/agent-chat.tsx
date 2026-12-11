@@ -10,11 +10,11 @@ import {
   ThemeProvider,
   useOpenuiCloudStorage,
   useThemeModePreference,
+  useThread,
   WelcomeMascot,
 } from "@openuidev/react-ui";
 import { OpenUICloudProvider } from "@openuidev/react-ui/cloud";
 import { defineLiveArtifactRenderer } from "@openuidev/react-ui/cloud/agent-interface";
-import { useTriggerAction } from "@openuidev/react-lang";
 import { OpenUIWordmark } from "@/components/openui-wordmark";
 import { usePersistedModel } from "@/hooks/use-persisted-model";
 import { library } from "@/lib/library";
@@ -69,15 +69,15 @@ function ChatBridge({
   prompt?: string | null;
   onConsumed?: () => void;
 }) {
-  const trigger = useTriggerAction();
+  const { processMessage } = useThread();
   const last = useRef<string | null>(null);
   useEffect(() => {
     if (prompt && prompt !== last.current) {
       last.current = prompt;
-      trigger(prompt);
+      void processMessage({ role: "user", content: prompt });
       onConsumed?.();
     }
-  }, [prompt, trigger, onConsumed]);
+  }, [prompt, processMessage, onConsumed]);
   return null;
 }
 
