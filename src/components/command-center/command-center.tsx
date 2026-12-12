@@ -1,210 +1,926 @@
 "use client";
-
-import { useCallback, useEffect, useState } from "react";
-import { OpenUICloudProvider, useArtifactList } from "@openuidev/react-ui/cloud";
-import AgentChat, { type DashboardArtifactRef } from "@/components/agent-chat";
-import { createMorningBriefAction } from "@/app/actions/dashboards";
-import { recordVisitAction } from "@/app/actions/triage";
-import type { FleetSettings } from "@/lib/fleet-data";
-import { FleetActionProvider } from "./fleet-action-provider";
-import { FleetCanvas } from "./fleet-canvas";
-import { SessionDetailDrawer } from "./session-detail-drawer";
-import { SettingsDrawer } from "./settings-drawer";
+import { useState, useEffect, useRef, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { OpenUICloudProvider } from "@openuidev/react-ui/cloud";
+import {
+  Sunrise,
+  Moon,
+  Sun,
+  Inbox,
+  Layers3,
+  ChartNoAxesColumn,
+  Users,
+  SlidersHorizontal,
+  ArrowUp,
+  ArrowUpRight,
+  RefreshCw,
+  MessageSquare,
+  Menu,
+  ChevronRight,
+  Check,
+  Activity,
+  Sparkles,
+  Pin,
+  RotateCcw,
+  Coins,
+  Clock3,
+  ArrowRight,
+} from "lucide-react";
+import { FleetMark } from "@/components/fleet-mark";
 import { ViewsRail } from "./views-rail";
+import { FleetCanvas } from "./fleet-canvas";
+import { FleetActionProvider } from "./fleet-action-provider";
+import { SessionDialog, type SessionTab } from "./session-dialog";
+import { TokenSummary } from "./token-report";
+import { handoffRequest, type Destination } from "@/lib/session-insights";
+import type { DashboardArtifactRef } from "@/components/agent-chat";
+import {
+  buildTriage,
+  type TriageInput,
+  type TriageItem,
+} from "@/lib/triage-rules";
+import type { FleetSettings, TriageState } from "@/lib/fleet-data";
+import { formatCompact as fmt, formatUsd } from "@/lib/format";
+import {
+  tokens,
+  price,
+  labels,
+  routeQuestion,
+  type View,
+} from "@/lib/workspace";
+import {
+  createMorningBriefAction,
+  generateBoardAction,
+} from "@/app/actions/dashboards";
+import {
+  markReviewedAction,
+  pinSessionAction,
+  recordVisitAction,
+  saveTriageNoteAction,
+  snoozeSessionAction,
+  updateSettingsAction,
+} from "@/app/actions/triage";
+import "./workspace.css";
 
-export function CommandCenter({
-  initialDashboardId,
-  initialSettings,
-  mode,
-}: {
-  initialDashboardId: string | null;
-  initialSettings: FleetSettings;
-  mode: "live" | "demo";
-}) {
-  return (
+type Input = TriageInput & { settings: FleetSettings };
+type Props = { demo: boolean; input: Input; cost: number | null };
+type Local = { states: Input["states"]; settings: Input["settings"] };
+const key = "agent-fleet-sandbox-v1";
+const icons = {
+  brief: Sunrise,
+  inbox: Inbox,
+  sessions: Layers3,
+  spend: ChartNoAxesColumn,
+  agents: Users,
+  settings: SlidersHorizontal,
+};
+const views = Object.keys(icons) as (keyof typeof icons)[];
+const suggestions = [
+  "What needs me today?",
+  "Where did my tokens go?",
+  "Compare my agents",
+  "Prepare a handoff",
+  "Set a 1M token budget",
+];
+export function CommandCenter(props: Props) {
+  const workspace = <Workspace {...props} />;
+  return props.demo ? (
+    workspace
+  ) : (
     <OpenUICloudProvider token="/api/frontend-token">
-      <CommandCenterInner
-        initialDashboardId={initialDashboardId}
-        initialSettings={initialSettings}
-        mode={mode}
-      />
+      {workspace}
     </OpenUICloudProvider>
   );
 }
 
-function CommandCenterInner({
-  initialDashboardId,
-  initialSettings,
-  mode,
-}: {
-  initialDashboardId: string | null;
-  initialSettings: FleetSettings;
-  mode: "live" | "demo";
-}) {
-  const [active, setActive] = useState<DashboardArtifactRef | null>(
-    initialDashboardId ? { id: initialDashboardId } : null,
+function Workspace({ demo, input, cost }: Props) {
+  const router = useRouter();
+  const [refreshing, transition] = useTransition();
+  const [local, setLocal] = useState<Local | null>(null);
+  const [view, setView] = useState<View>("brief");
+  const [dark, setDark] = useState(false);
+  const [detail, open] = useState<string | null>(null);
+  const [tab, setTab] = useState<SessionTab>("Overview");
+  const [handoffMode, setHandoffMode] = useState(false);
+  const [destination, setDestination] = useState<Destination>();
+  const [menu, toggle] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, notify] = useState("");
+  const [question, setQuestion] = useState("");
+  const [filter, filterBy] = useState<{ provider?: string; search?: string }>(
+    {},
   );
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
-  const [filter, setFilter] = useState<{ provider?: string; search?: string }>({});
-  const [detailId, setDetailId] = useState<string | null>(null);
-  const [chatOpen, setChatOpen] = useState(false);
-  const [settings, setSettings] = useState(initialSettings);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [draft, setDraft] = useState<number | null>(null);
+  const [board, setBoard] = useState<DashboardArtifactRef | null>(null);
+  const [revision, bump] = useState(0);
   const [building, setBuilding] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const artifacts = useArtifactList({ filter: { type: "dashboard" } });
-  const defaultArtifact =
-    artifacts.artifacts.find((artifact) => artifact.title === "Morning Brief") ??
-    artifacts.artifacts[0];
-  const resolvedActive: DashboardArtifactRef | null =
-    active ?? (defaultArtifact ? { id: defaultArtifact.id } : null);
-
+  const request = useRef(0);
+  const bar = useRef<HTMLInputElement>(null);
+  const [since] = useState(() => {
+    const { lastVisitAt, previousVisitAt } = input.settings;
+    return !demo &&
+      previousVisitAt &&
+      lastVisitAt &&
+      input.now - Date.parse(lastVisitAt) < 1800000
+      ? previousVisitAt
+      : lastVisitAt;
+  });
+  const [now, setNow] = useState(input.now);
   useEffect(() => {
-    if (mode === "live") void recordVisitAction().catch(() => undefined);
-  }, [mode]);
-
-  const openDashboard = useCallback((ref: DashboardArtifactRef) => {
-    setActive(ref);
-    setRefreshKey((k) => k + 1);
-  }, []);
-
-  const build = useCallback(async () => {
-    setBuilding(true);
-    setNotice(null);
-    const result = await createMorningBriefAction();
-    setBuilding(false);
-    if (result.ok) {
-      setActive({ id: result.id });
-      setRefreshKey((k) => k + 1);
-      artifacts.refresh();
-    } else {
-      setNotice(result.error);
-    }
-  }, [artifacts]);
-
-  const ask = useCallback((prompt: string) => {
-    setPendingPrompt(prompt);
-    setDetailId(null);
-    setChatOpen(true);
-  }, []);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const typing = target && /INPUT|TEXTAREA|SELECT/.test(target.tagName);
-      if (event.key === "/" && !typing) {
-        event.preventDefault();
-        setChatOpen(true);
-        const composer = document.querySelector<HTMLElement>(
-          ".fleet-chat-pane textarea, .fleet-chat-pane [contenteditable='true']",
-        );
-        composer?.focus();
+    function restoreSandbox() {
+      try {
+        const saved = localStorage.getItem(key);
+        if (saved) {
+          const data = JSON.parse(saved);
+          if (data?.settings && data?.states) setLocal(data);
+        }
+      } catch {
+        notify("Sandbox storage is unavailable.");
       }
+    }
+    if (demo) {
+      queueMicrotask(restoreSandbox);
+    } else
+      void recordVisitAction().catch(() =>
+        notify("Could not record this visit."),
+      );
+    const timer = setInterval(() => setNow(Date.now()), 60000);
+    function shortcut(e: KeyboardEvent) {
+      if (e.key === "Escape") toggle(false);
+      if (
+        e.target instanceof HTMLElement &&
+        (e.target.matches("input,textarea,select") ||
+          e.target.isContentEditable)
+      )
+        return;
+      if (e.key === "/" || ((e.ctrlKey || e.metaKey) && e.key === "k")) {
+        e.preventDefault();
+        bar.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("keydown", shortcut);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-  const showInBoard = useCallback(
-    (next: { provider?: string; search?: string }) => setFilter(next),
-    [],
+  }, [demo]);
+  const { settings, states } = local ?? input;
+  const { sessions, agents, todayTokens } = input;
+  // The sample sessions move with the clock. A completed sample review
+  // stays completed until the sandbox is reset.
+  const reviewStates = demo
+    ? Object.fromEntries(
+        Object.entries(states).map(([id, state]) => [
+          id,
+          state.reviewedAt
+            ? { ...state, reviewedAt: new Date(now).toISOString() }
+            : state,
+        ]),
+      )
+    : states;
+  const triage = buildTriage({ ...input, settings, states: reviewStates, now });
+  const all = [...triage.pinned, ...triage.items];
+  const selected = sessions.find((s) => s.id === detail);
+  const recent = sessions.filter(
+    (s) =>
+      s.lastActivityAt &&
+      Date.parse(s.lastActivityAt) >
+        (since ? Date.parse(since) : now - 86400000),
   );
-  const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
-
-  return (
-    <div className="command-center">
-      <ViewsRail
-        activeId={resolvedActive?.id}
-        mode={mode}
-        building={building}
-        onSelect={(id) => setActive({ id })}
-        onBuild={() => void build()}
-      />
-      <main className="fleet-main">
-        <header className="fleet-topbar">
-          <div>
-            <div className="fleet-eyebrow">Agent Fleet Cockpit</div>
-            <h1>What needs you today?</h1>
-          </div>
-          <div className="fleet-top-actions">
-            <select
-              className="fleet-mobile-view-select"
-              value={resolvedActive?.id ?? ""}
-              onChange={(event) => setActive({ id: event.target.value })}
-              aria-label="Select board"
-            >
-              {artifacts.artifacts.map((artifact) => (
-                <option key={artifact.id} value={artifact.id}>
-                  {artifact.title}
-                </option>
-              ))}
-            </select>
-            <span className={`fleet-badge ${mode}`}>
-              <span className="fleet-live-dot" />
-              {mode === "live" ? "Live" : "Demo"}
-            </span>
-            <button type="button" onClick={refresh}>
-              Refresh
-            </button>
-            <button type="button" onClick={() => setSettingsOpen(true)}>
-              Settings
-            </button>
-            <a href="/chat">Open chat</a>
-          </div>
-        </header>
-        {notice ? <div className="fleet-notice">{notice}</div> : null}
-        <FleetActionProvider
-          mode={mode}
-          filter={filter}
-          onAsk={ask}
-          onShowInBoard={showInBoard}
-          onRefresh={refresh}
-          onOpenSession={setDetailId}
-          onError={setNotice}
+  const name = (provider: string) =>
+    agents.find((a) => a.provider === provider)?.name ?? provider;
+  const providers = Array.from(
+    new Set([
+      ...agents.map((a) => a.provider),
+      ...sessions.map((s) => s.provider),
+    ]),
+  );
+  const totals = providers
+    .map((provider) => {
+      const rows = sessions.filter((s) => s.provider === provider);
+      return {
+        provider,
+        rows,
+        total: rows.reduce((n, s) => n + tokens(s), 0),
+        calls: rows.reduce((n, s) => n + s.toolCalls, 0),
+        cost:
+          rows.length && rows.every((s) => price(s) !== null)
+            ? rows.reduce((n, s) => n + (price(s) ?? 0), 0)
+            : null,
+      };
+    })
+    .sort((a, b) => b.total - a.total);
+  const sum = totals.reduce((n, t) => n + t.total, 0);
+  function go(next: View, provider?: string) {
+    setHandoffMode(false);
+    request.current++;
+    setBuilding(false);
+    setView(next);
+    filterBy({ provider });
+    toggle(false);
+    open(null);
+    notify("");
+    setDraft(null);
+    window.scrollTo(0, 0);
+  }
+  function refresh() {
+    setNow(Date.now());
+    bump((v) => v + 1);
+    if (!demo) transition(() => router.refresh());
+  }
+  function persist(data: Local | null) {
+    setLocal(data);
+    try {
+      if (data) localStorage.setItem(key, JSON.stringify(data));
+      else localStorage.removeItem(key);
+    } catch {
+      notify("Changes only last until this tab closes.");
+    }
+  }
+  async function save(
+    run: () => Promise<{ ok: boolean; error?: string }>,
+    data: Local,
+    success: string,
+  ) {
+    setBusy(true);
+    notify("");
+    try {
+      if (!demo) {
+        const result = await run();
+        if (!result.ok) {
+          notify(result.error ?? "Could not save changes.");
+          return;
+        }
+        refresh();
+      }
+      open(null);
+      notify(success);
+      if (demo) persist(data);
+    } catch (e) {
+      notify(e instanceof Error ? e.message : "Could not save changes.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  function change(id: string, patch: Partial<TriageState>) {
+    const state = states[id] ?? {
+      sessionId: id,
+      pinned: false,
+      note: null,
+      reviewedAt: null,
+      snoozedUntil: null,
+    };
+    void save(
+      () =>
+        patch.reviewedAt
+          ? markReviewedAction(id)
+          : patch.snoozedUntil
+            ? snoozeSessionAction(id, 60)
+            : patch.pinned !== undefined
+              ? pinSessionAction(id, patch.pinned)
+              : saveTriageNoteAction(id, patch.note ?? ""),
+      { settings, states: { ...states, [id]: { ...state, ...patch } } },
+      patch.reviewedAt
+        ? "Session reviewed."
+        : patch.snoozedUntil
+          ? "Snoozed for one hour."
+          : "Changes saved.",
+    );
+  }
+  async function generate(q?: string) {
+    if (demo) return;
+    toggle(false);
+    notify("");
+    setBuilding(true);
+    const id = ++request.current;
+    try {
+      const result = q
+        ? await generateBoardAction(q)
+        : await createMorningBriefAction();
+      if (id !== request.current) return;
+      if (!result.ok) {
+        notify(result.error);
+        return;
+      }
+      setBoard(
+        "id" in result ? { id: result.id } : { response: result.response },
+      );
+      bump((v) => v + 1);
+      go("board");
+      setQuestion("");
+    } catch (e) {
+      if (id === request.current)
+        notify(e instanceof Error ? e.message : "Could not build this view.");
+    } finally {
+      if (id === request.current) setBuilding(false);
+    }
+  }
+  function ask(q: string) {
+    if (!q.trim()) return;
+    const match = routeQuestion(q);
+    const handoff = handoffRequest(q);
+    if (
+      !demo &&
+      !handoff &&
+      !suggestions.includes(q) &&
+      match?.view !== "settings"
+    ) {
+      void generate(q);
+      return;
+    }
+    if (!match) {
+      notify(
+        "Sandbox supports reviews, sessions, token usage, agent comparisons and budget settings. Try a suggestion below.",
+      );
+      return;
+    }
+    const provider = providers.find((p) =>
+      (handoff?.source ?? q.toLowerCase()).includes(p.split("-")[0]),
+    );
+    go(match.view, provider);
+    setHandoffMode(!!handoff);
+    setDestination(handoff?.target);
+    setQuestion("");
+    if (match.amount) setDraft(match.amount);
+  }
+  const visible = sessions
+    .filter(
+      (s) =>
+        (!filter.provider || s.provider === filter.provider) &&
+        (!filter.search ||
+          [s.title, s.model, s.provider, s.cwd]
+            .join(" ")
+            .toLowerCase()
+            .includes(filter.search.toLowerCase())),
+    )
+    .sort((a, b) =>
+      view === "spend"
+        ? tokens(b) - tokens(a)
+        : (b.lastActivityAt ?? "").localeCompare(a.lastActivityAt ?? ""),
+    );
+  function inspect(id: string, initial: SessionTab = "Overview") {
+    notify("");
+    setTab(initial);
+    open(id);
+  }
+  function row(item: TriageItem) {
+    const id = item.sessionId;
+    return (
+      <div className="task" key={item.id}>
+        <span className={"signal " + item.severity} />
+        <button
+          className="subject"
+          onClick={() =>
+            id ? inspect(id) : go(item.agentId ? "agents" : "spend")
+          }
         >
-          <FleetCanvas
-            artifact={resolvedActive}
-            refreshKey={refreshKey}
-            onBuild={() => void build()}
+          <strong>{item.title}</strong>
+          <small>
+            {item.provider && name(item.provider) + " · "}
+            {item.reasons.at(-1)?.title}
+          </small>
+        </button>
+        {id && states[id]?.pinned && <Pin />}
+        <span className="usage">
+          {item.tokens ? fmt(item.tokens) + " tokens" : item.severity}
+        </span>
+        <button
+          className="outline"
+          onClick={() =>
+            id ? inspect(id) : go(item.agentId ? "agents" : "spend")
+          }
+        >
+          {id ? "Review" : "Inspect"}
+          <ChevronRight />
+        </button>
+      </div>
+    );
+  }
+  function distribution() {
+    return (
+      <section className="box breakdown">
+        <div className="line">
+          <h2>Token split</h2>
+          <button aria-label="Explore token usage" onClick={() => go("spend")}>
+            <ArrowUpRight />
+          </button>
+        </div>
+        <small>Across {sessions.length} recent sessions</small>
+        <div className="segments">
+          {totals.map((t, i) => (
+            <i
+              key={t.provider}
+              style={{ flex: t.total, background: colors[i % colors.length] }}
+            />
+          ))}
+        </div>
+        {totals.map((t, i) => (
+          <button key={t.provider} onClick={() => go("spend", t.provider)}>
+            <i style={{ background: colors[i % colors.length] }} />
+            {name(t.provider)}
+            <b>{fmt(t.total)}</b>
+            <small>{sum ? Math.round((t.total * 100) / sum) : 0}%</small>
+          </button>
+        ))}
+      </section>
+    );
+  }
+  const budget = settings.dailyTokenBudget;
+  const brief = view === "brief";
+  return (
+    <div className={dark ? "workspace night" : "workspace"}>
+      {menu && (
+        <button
+          className="scrim"
+          aria-label="Close menu"
+          onClick={() => toggle(false)}
+        />
+      )}
+      <aside className={menu ? "nav expanded" : "nav"}>
+        <button className="brand" onClick={() => go("brief")}>
+          <FleetMark size={37} />
+          Agent Fleet
+        </button>
+        <div className="caption">Workspace</div>
+        {views.map((v) => {
+          const Icon = icons[v];
+          return (
+            <button
+              key={v}
+              aria-current={view === v ? "page" : undefined}
+              onClick={() => go(v)}
+            >
+              <Icon />
+              {labels[v]}
+              {v === "inbox" && <b>{triage.items.length}</b>}
+            </button>
+          );
+        })}
+        {!demo && (
+          <ViewsRail
+            key={revision}
+            activeId={view === "board" ? board?.id : undefined}
             building={building}
+            onSelect={(id) => {
+              setBoard({ id });
+              go("board");
+            }}
+            onBuild={() => void generate()}
           />
-          <SessionDetailDrawer
-            sessionId={detailId}
-            mode={mode}
-            onClose={() => setDetailId(null)}
-            onChanged={refresh}
-            onAsk={ask}
-          />
-        </FleetActionProvider>
-        <SettingsDrawer
-          open={settingsOpen}
-          settings={settings}
-          mode={mode}
-          onClose={() => setSettingsOpen(false)}
-          onSaved={(next) => {
-            setSettings(next);
-            setSettingsOpen(false);
-            // Query results are cached by the live renderer; a reload guarantees
-            // the budget gauge and triage queue reflect the new thresholds.
-            window.location.reload();
-          }}
-        />
-      </main>
-      <aside className={`fleet-chat-pane ${chatOpen ? "open" : ""}`}>
-        <AgentChat
-          variant="panel"
-          onOpenDashboard={openDashboard}
-          pendingPrompt={pendingPrompt}
-          onPendingPromptConsumed={() => setPendingPrompt(null)}
-        />
+        )}
+        <div className="foot">
+          {demo ? (
+            <>
+              <small>Sample data · changes saved in this browser</small>
+              <button
+                onClick={() => {
+                  if (confirm("Reset sandbox reviews, notes and settings?")) {
+                    go("brief");
+                    persist(null);
+                    setQuestion("");
+                  }
+                }}
+              >
+                <RotateCcw />
+                Reset sandbox
+              </button>
+            </>
+          ) : (
+            <>
+              <a href="/chat">
+                <MessageSquare />
+                Full chat
+                <ArrowUpRight />
+              </a>
+              <Link href="/?demo=1" prefetch={false}>
+                <Layers3 />
+                Try sandbox
+              </Link>
+            </>
+          )}
+        </div>
       </aside>
-      <button
-        type="button"
-        className="fleet-chat-toggle"
-        onClick={() => setChatOpen((open) => !open)}
-      >
-        {chatOpen ? "Close chat" : "Ask your fleet"}
-      </button>
+      <main>
+        <header>
+          <button
+            className="hamburger"
+            onClick={() => toggle(true)}
+            aria-label="Open navigation"
+          >
+            <Menu />
+          </button>
+          <span>Workspace</span>
+          <ChevronRight />
+          <strong>{labels[view]}</strong>
+          <button
+            className="theme-switch"
+            aria-label={dark ? "Light mode" : "Dark mode"}
+            onClick={() => setDark(!dark)}
+          >
+            {dark ? <Sun /> : <Moon />}
+          </button>
+          <button
+            className="status"
+            title="Refresh fleet"
+            onClick={refresh}
+            disabled={refreshing}
+          >
+            <i />
+            {demo ? "Sandbox" : refreshing ? "Refreshing" : "Live"}
+            <RefreshCw />
+          </button>
+        </header>
+        <div className="desk">
+          {brief ? (
+            <div className="dawn">
+              <div className="caption">
+                <Sunrise />
+                Morning brief
+              </div>
+              <h1>While you were away</h1>
+              <p>
+                {recent.length} {recent.length === 1 ? "session" : "sessions"}{" "}
+                active{" "}
+                {since ? "since your last visit" : "in the last 24 hours"} ·{" "}
+                {triage.items.length} to review
+              </p>
+            </div>
+          ) : (
+            <h1>{labels[view]}</h1>
+          )}
+          <form
+            className="ask"
+            onSubmit={(e) => {
+              e.preventDefault();
+              ask(question);
+            }}
+          >
+            <Sparkles />
+            <input
+              ref={bar}
+              aria-label="Ask your fleet"
+              maxLength={500}
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder={
+                demo
+                  ? "Ask about sessions, spend or reviews…"
+                  : "Ask your fleet or describe a board to build…"
+              }
+            />
+            <kbd>/</kbd>
+            <button
+              aria-label="Submit question"
+              disabled={!question.trim() || building}
+            >
+              <ArrowUp />
+            </button>
+          </form>
+          {brief && (
+            <div className="quick">
+              {suggestions.map((q) => (
+                <button key={q} onClick={() => ask(q)}>
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
+          {building && (
+            <div className="line notice" role="status">
+              Building your live board…
+              <button
+                onClick={() => {
+                  request.current++;
+                  setBuilding(false);
+                }}
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+          {message && (
+            <div className="notice" role="status">
+              {message}
+            </div>
+          )}
+
+          {brief && (
+            <div className="metrics box">
+              {[
+                {
+                  title: "Needs review",
+                  value: triage.items.length,
+                  Icon: Inbox,
+                  to: "inbox",
+                },
+                {
+                  title: "Tokens today",
+                  value: fmt(todayTokens),
+                  Icon: Coins,
+                  to: "spend",
+                },
+                {
+                  title: "Agents running",
+                  value: agents.filter((a) => a.status === "running").length,
+                  Icon: Activity,
+                  to: "agents",
+                },
+                {
+                  title: cost === null ? "Sessions · 24h" : "Est. cost today",
+                  value:
+                    cost === null
+                      ? sessions.filter(
+                          (s) =>
+                            s.startedAt &&
+                            Date.parse(s.startedAt) > now - 86400000,
+                        ).length
+                      : formatUsd(cost),
+                  Icon: Clock3,
+                  to: cost === null ? "sessions" : "spend",
+                },
+              ].map(({ title, value, Icon, to }) => (
+                <button key={title} onClick={() => go(to as View)}>
+                  <span>
+                    <Icon />
+                    {title}
+                  </span>
+                  <strong>{value}</strong>
+                </button>
+              ))}
+            </div>
+          )}
+          {(brief || view === "inbox") && (
+            <div className={brief ? "columns" : ""}>
+              <div>
+                <section className="box">
+                  <div className="line">
+                    <h2>Needs attention</h2>
+                    {brief && (
+                      <button onClick={() => go("inbox")}>
+                        View all <ArrowRight />
+                      </button>
+                    )}
+                  </div>
+                  {triage.items.slice(0, brief ? 5 : undefined).map(row)}
+                  {!triage.items.length && (
+                    <p className="empty">
+                      <Check /> All caught up. No outstanding reviews.
+                    </p>
+                  )}
+                </section>
+                {!!triage.pinned.length && (
+                  <section className="box">
+                    <h2>Pinned</h2>
+                    {triage.pinned.map(row)}
+                  </section>
+                )}
+              </div>
+              {brief && (
+                <div>
+                  {distribution()}
+                  <section className="box budget">
+                    <div className="line">
+                      <h2>Daily budget</h2>
+                      <button onClick={() => go("settings")}>
+                        {budget ? "Edit" : "Set budget"}
+                      </button>
+                    </div>
+                    {budget ? (
+                      <>
+                        <p>
+                          {fmt(todayTokens)} of {fmt(budget)} tokens
+                        </p>
+                        <progress value={todayTokens} max={budget} />
+                      </>
+                    ) : (
+                      <small>Set a token threshold for review alerts.</small>
+                    )}
+                  </section>
+                </div>
+              )}
+            </div>
+          )}
+          {view === "agents" && (
+            <section className="box">
+              <h2>Usage by agent provider</h2>
+              <small>
+                Across {sessions.length} recent sessions · select a provider to
+                explore
+              </small>
+              {totals.map((t) => (
+                <button
+                  className="agent-row"
+                  key={t.provider}
+                  onClick={() => go("sessions", t.provider)}
+                >
+                  <strong>
+                    {name(t.provider)}
+                    <small>
+                      {agents
+                        .filter((a) => a.provider === t.provider)
+                        .map((a) => a.status)
+                        .join(", ")}
+                    </small>
+                  </strong>
+                  <span>{t.rows.length} sessions</span>
+                  <span>{t.calls} calls</span>
+                  <span>{fmt(t.total)} tokens</span>
+                  <span>{formatUsd(t.cost)} est.</span>
+                  <ChevronRight />
+                </button>
+              ))}
+            </section>
+          )}
+          {(view === "sessions" || view === "spend") && (
+            <>
+              {view === "spend" && (
+                <div className="columns">
+                  <section className="box">
+                    <h2>Largest session</h2>
+                    {visible[0] ? (
+                      <>
+                        <TokenSummary s={visible[0]} sessions={sessions} />
+                        <button
+                          className="outline"
+                          onClick={() => inspect(visible[0].id, "Token report")}
+                        >
+                          Investigate <ArrowRight />
+                        </button>
+                      </>
+                    ) : (
+                      <p>No matching sessions</p>
+                    )}
+                  </section>
+                  {distribution()}
+                </div>
+              )}
+              <section className="box">
+                <div className="line">
+                  <h2>
+                    {view === "spend"
+                      ? "Most tokens first"
+                      : handoffMode
+                        ? "Choose a session to hand off"
+                        : "Recent activity"}
+                  </h2>
+                  <select
+                    aria-label="Filter by agent"
+                    value={filter.provider ?? ""}
+                    onChange={(e) =>
+                      filterBy({ ...filter, provider: e.target.value })
+                    }
+                  >
+                    <option value="">All agents</option>
+                    {providers.map((p) => (
+                      <option key={p} value={p}>
+                        {name(p)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <input
+                  className="search"
+                  aria-label="Find sessions"
+                  value={filter.search ?? ""}
+                  placeholder="Filter by task, model or directory…"
+                  onChange={(e) =>
+                    filterBy({ ...filter, search: e.target.value })
+                  }
+                />
+                {visible.map((s) => (
+                  <button
+                    key={s.id}
+                    className="task"
+                    onClick={() =>
+                      inspect(
+                        s.id,
+                        view === "spend"
+                          ? "Token report"
+                          : handoffMode
+                            ? "Handoff"
+                            : "Overview",
+                      )
+                    }
+                  >
+                    <span className="subject">
+                      <strong>{s.title}</strong>
+                      <small>
+                        {name(s.provider)} · {s.status} · {s.startedLabel}
+                        {states[s.id]?.pinned ? " · Pinned" : ""}
+                        {reviewStates[s.id]?.reviewedAt &&
+                        (!s.lastActivityAt ||
+                          reviewStates[s.id].reviewedAt! >= s.lastActivityAt)
+                          ? " · Reviewed"
+                          : ""}
+                        {Date.parse(states[s.id]?.snoozedUntil ?? "") > now
+                          ? " · Snoozed"
+                          : ""}
+                      </small>
+                    </span>
+                    <span>{fmt(tokens(s))} tokens</span>
+                    <span className="usage">{formatUsd(price(s))}</span>
+                    <ChevronRight />
+                  </button>
+                ))}
+                {!visible.length && <p>No matching sessions.</p>}
+                <small>
+                  Costs are estimates. A dash means pricing is unavailable.
+                </small>
+              </section>
+            </>
+          )}
+          {view === "settings" && (
+            <form
+              key={String(draft)}
+              className="box preferences"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const data = new FormData(e.currentTarget);
+                const patch = {
+                  dailyTokenBudget: Number(data.get("budget")) || null,
+                  quietMinutes: Number(data.get("quiet")),
+                  sessionTokenThreshold: Number(data.get("threshold")),
+                };
+                void save(
+                  () => updateSettingsAction(patch),
+                  { settings: { ...settings, ...patch }, states },
+                  "Monitoring preferences saved.",
+                );
+              }}
+            >
+              <h2>Review inbox alerts</h2>
+              <p>
+                Flag unusual sessions and warn when daily usage reaches 80% of
+                your budget. Alerts do not stop running agents.
+              </p>
+              <label>
+                Daily token budget
+                <input
+                  name="budget"
+                  type="number"
+                  min="1"
+                  placeholder="No budget"
+                  defaultValue={draft ?? budget ?? ""}
+                />
+              </label>
+              <label>
+                Session outlier floor in tokens
+                <input
+                  name="threshold"
+                  type="number"
+                  min="1"
+                  required
+                  defaultValue={settings.sessionTokenThreshold}
+                />
+              </label>
+              <label>
+                Quiet session threshold in minutes
+                <input
+                  name="quiet"
+                  type="number"
+                  min="1"
+                  max="120"
+                  required
+                  defaultValue={settings.quietMinutes}
+                />
+              </label>
+              <button className="primary" disabled={busy}>
+                Save alerts
+              </button>
+            </form>
+          )}
+          {view === "board" && !demo && (
+            <FleetActionProvider
+              mode="live"
+              filter={filter}
+              onAsk={ask}
+              onShowInBoard={filterBy}
+              onRefresh={refresh}
+              onOpenSession={inspect}
+              onError={notify}
+            >
+              <FleetCanvas artifact={board} refreshKey={revision} />
+            </FleetActionProvider>
+          )}
+          {selected && (
+            <SessionDialog
+              key={selected.id}
+              s={selected}
+              sessions={sessions}
+              initialTab={tab}
+              destination={handoffMode ? destination : undefined}
+              state={states[selected.id]}
+              item={all.find((i) => i.sessionId === selected.id)}
+              close={() => open(null)}
+              change={(patch) => change(selected.id, patch)}
+              busy={busy}
+              error={message}
+            />
+          )}
+        </div>
+      </main>
     </div>
   );
 }
+const colors = ["#6558db", "#f48a59", "#37ae9a", "#ebbd4c", "#568dd9"];

@@ -15,8 +15,9 @@ import type {
 const HOUR = 3600_000;
 const MIN = 60_000;
 
+const seedTime = Date.now();
 function iso(msAgo: number): string {
-  return new Date(Date.now() - msAgo).toISOString();
+  return new Date(seedTime - msAgo).toISOString();
 }
 
 const AGENTS: FleetAgent[] = [
@@ -217,6 +218,14 @@ function demoBuckets(): UsageBucket[] {
 }
 
 export function demoFleetData(): FleetData {
+  // Keep example activity relative to this visit, even on a long-running server.
+  const now = Date.now();
+  const shift = (iso: string | null) =>
+    iso ? new Date(Date.parse(iso) + now - seedTime).toISOString() : null;
+  const sessions = SESSIONS.map(s => ({
+    ...s, startedAt: shift(s.startedAt), lastActivityAt: shift(s.lastActivityAt),
+    endedAt: shift(s.endedAt),
+  }));
   const tokensIn = SESSIONS.reduce((s, x) => s + x.tokensIn, 0);
   const tokensOut = SESSIONS.reduce((s, x) => s + x.tokensOut, 0);
   return {
@@ -224,15 +233,15 @@ export function demoFleetData(): FleetData {
     generatedAt: new Date().toISOString(),
     summary: {
       agentsActive: AGENTS.filter((a) => a.status !== "offline").length,
-      sessions24h: SESSIONS.filter(
+      sessions24h: sessions.filter(
         (s) => s.startedAt && Date.now() - new Date(s.startedAt).getTime() < 24 * HOUR,
       ).length,
       tokensIn,
       tokensOut,
       topModel: "claude-sonnet-5-5",
     },
-    agents: AGENTS,
-    sessions: SESSIONS,
+    agents: AGENTS.map(a => ({ ...a, lastSeenAt: shift(a.lastSeenAt) })),
+    sessions,
     buckets: demoBuckets(),
   };
 }

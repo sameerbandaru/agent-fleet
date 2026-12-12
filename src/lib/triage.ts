@@ -34,7 +34,7 @@ function toSessionRow(s: FleetSession): SessionRow {
   };
 }
 
-async function getTriageContext() {
+export async function getTriageContext() {
   const [fleet, usage, settings] = await Promise.all([
     getFleetData(),
     getUsageBuckets(8),

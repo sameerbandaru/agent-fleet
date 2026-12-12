@@ -1,7 +1,9 @@
+import { FleetMark } from "@/components/fleet-mark";
+
 export default function Loading() {
   return (
     <div className="fleet-loading">
-      <div className="fleet-loading-mark">AF</div>
+      <FleetMark size={52} />
       <div className="fleet-loading-bar" />
       <p>Loading your fleet…</p>
     </div>

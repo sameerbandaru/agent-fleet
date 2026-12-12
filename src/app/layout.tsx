@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import "@openuidev/react-ui/styles/index.css";
 
 // Variable Inter (no fixed weights), so the theme's in-between Medium (560)
 // renders as set.
