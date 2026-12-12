@@ -1,15 +1,79 @@
 import { CommandCenter } from "@/components/command-center/command-center";
-import { getFleetData, getFleetSettings } from "@/lib/fleet-data";
+import { getTriageContext } from "@/lib/triage";
+import { demoFleetData } from "@/lib/demo-fleet";
+import { isLiveConfigured } from "@/lib/fleet-data";
+import { median } from "@/lib/triage-rules";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
-  const [fleet, settings] = await Promise.all([getFleetData(), getFleetSettings()]);
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ demo?: string }>;
+}) {
+  const demo = (await searchParams).demo === "1";
+  const ctx = !demo && isLiveConfigured() ? await getTriageContext() : null;
+  if (ctx?.fleet.mode === "live") {
+    const {
+      fleet,
+      settings,
+      states,
+      todayTokens,
+      previousDaysMedian,
+      medianSessionTokens,
+      todayCostUsd,
+    } = ctx;
+    return (
+      <CommandCenter
+        key="live"
+        demo={false}
+        cost={todayCostUsd}
+        input={{
+          now: Date.parse(fleet.generatedAt),
+          sessions: fleet.sessions.map((s) => ({
+            ...s,
+            sourcePath: null,
+            providerSessionId: "",
+          })),
+          agents: fleet.agents,
+          settings,
+          states,
+          todayTokens,
+          previousDaysMedian,
+          medianSessionTokens,
+        }}
+      />
+    );
+  }
+  const { sessions, agents, generatedAt } = demoFleetData();
+  // Give the walkthrough one clear outlier to investigate.
+  const query = sessions.find((s) => s.id === "demo-s4");
+  if (query) query.tokensIn = 278700;
+  const now = Date.parse(generatedAt);
   return (
     <CommandCenter
-      initialDashboardId={settings.defaultDashboardId}
-      initialSettings={settings}
-      mode={fleet.mode}
+      key="demo"
+      demo
+      cost={null}
+      input={{
+        now,
+        sessions,
+        agents,
+        states: {},
+        todayTokens: 660000,
+        previousDaysMedian: 900000,
+        medianSessionTokens: median(
+          sessions.map((s) => s.tokensIn + s.tokensOut),
+        ),
+        settings: {
+          dailyTokenBudget: 1000000,
+          sessionTokenThreshold: 150000,
+          quietMinutes: 30,
+          defaultDashboardId: null,
+          lastVisitAt: new Date(now - 8 * 3600000).toISOString(),
+          previousVisitAt: null,
+        },
+      }}
     />
   );
 }

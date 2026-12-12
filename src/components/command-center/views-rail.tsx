@@ -10,13 +10,12 @@ import {
 
 interface ViewsRailProps {
   activeId?: string;
-  mode: "live" | "demo";
   building: boolean;
   onSelect: (id: string) => void;
   onBuild: () => void;
 }
 
-export function ViewsRail({ activeId, mode, building, onSelect, onBuild }: ViewsRailProps) {
+export function ViewsRail({ activeId, building, onSelect, onBuild }: ViewsRailProps) {
   const { artifacts, isLoading, error, refresh } = useArtifactList({
     filter: { type: "dashboard" },
   });
@@ -26,16 +25,7 @@ export function ViewsRail({ activeId, mode, building, onSelect, onBuild }: Views
   const update = useArtifactUpdate();
 
   return (
-    <aside className="fleet-rail">
-      <div className="fleet-rail-brand">
-        <span className="fleet-brand-mark">AF</span>
-        <div>
-          <div className="fleet-brand-title">Agent Fleet</div>
-          <div className="fleet-brand-sub">
-            {mode === "live" ? "Live from Supabase" : "Demo fleet"}
-          </div>
-        </div>
-      </div>
+    <section>
 
       <button
         type="button"
@@ -123,6 +113,6 @@ export function ViewsRail({ activeId, mode, building, onSelect, onBuild }: Views
           </div>
         ))}
       </div>
-    </aside>
+    </section>
   );
 }
