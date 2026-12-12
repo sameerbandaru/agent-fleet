@@ -53,7 +53,9 @@ export const AgentPulse = defineComponent({
           <div>Model: {props.model ?? "—"}</div>
           <div>Sessions: {props.sessions24h ?? 0}</div>
           <div>Tokens: {formatCompact(props.tokens)}</div>
-          <div>Est. cost: {formatUsd(props.costUsd)}</div>
+          {props.costUsd !== undefined && props.costUsd !== null ? (
+            <div>Est. cost: {formatUsd(props.costUsd)}</div>
+          ) : null}
           <div>Last active: {props.lastActive ?? "—"}</div>
           {props.machineName ? <div>Machine: {props.machineName}</div> : null}
         </div>

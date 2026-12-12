@@ -150,10 +150,9 @@ export async function getTriageQueue(
         label: "Agents live",
         value: String(ctx.fleet.agents.filter((a) => a.status !== "offline").length),
       },
-      {
-        label: "Est. spend",
-        value: ctx.todayCostUsd === null ? "—" : formatUsd(ctx.todayCostUsd),
-      },
+      ...(ctx.todayCostUsd === null
+        ? []
+        : [{ label: "Est. spend", value: formatUsd(ctx.todayCostUsd) }]),
       {
         label: "Since last visit",
         value: sinceLastVisit ? `${sinceLastVisit.sessions} sessions` : "—",
