@@ -1,0 +1,103 @@
+1
+00:00:00,335 --> 00:00:04,067
+Four coding agents. Six sessions. One night of work.
+
+2
+00:00:04,135 --> 00:00:07,589
+Which task needs me first? And where did the tokens go?
+
+3
+00:00:07,985 --> 00:00:11,013
+Agent Fleet brings it all into one morning brief.
+
+4
+00:00:11,185 --> 00:00:15,002
+Here’s what changed, what needs review, and how much I’ve used.
+
+5
+00:00:15,185 --> 00:00:18,639
+One session jumps out. A slow dashboard query.
+
+6
+00:00:18,685 --> 00:00:20,582
+Let’s put it in context.
+
+7
+00:00:20,785 --> 00:00:26,117
+Chart daily tokens for the last 7 days, and rank my sessions by token usage.
+
+8
+00:00:27,435 --> 00:00:30,932
+OpenUI builds the answer as a working dashboard.
+
+9
+00:00:31,485 --> 00:00:34,854
+I can filter the table and open a session right here.
+
+10
+00:00:35,885 --> 00:00:39,979
+This session used almost 319,000 tokens.
+
+11
+00:00:40,215 --> 00:00:43,648
+That’s nearly five times the median of my other sessions.
+
+12
+00:00:43,995 --> 00:00:46,297
+87% went to input.
+
+13
+00:00:46,695 --> 00:00:50,085
+Even the tokens per message are unusually high.
+
+14
+00:00:50,385 --> 00:00:54,799
+So before I run it again, I’ll check for large logs in the context.
+
+15
+00:00:55,315 --> 00:00:57,575
+First, I’ll set a daily alert.
+
+16
+00:00:57,805 --> 00:01:00,641
+Keep me under 500,000 tokens.
+
+17
+00:01:01,385 --> 00:01:04,711
+Fleet fills in the settings. I review them and save.
+
+18
+00:01:05,255 --> 00:01:09,243
+I’m already over budget, so the warning goes straight to my inbox.
+
+19
+00:01:10,035 --> 00:01:14,833
+Now I want to move the query investigation from Claude Code to Codex.
+
+20
+00:01:15,485 --> 00:01:20,390
+I select the session. Fleet carries over the task and suggests where to start.
+
+21
+00:01:20,935 --> 00:01:24,837
+I add what I’ve verified, and the one test I want run next.
+
+22
+00:01:25,635 --> 00:01:29,900
+I can leave out my local directory and check exactly what I’m sharing.
+
+23
+00:01:30,755 --> 00:01:34,615
+Then I copy the handoff. It’s ready to paste into Codex.
+
+24
+00:01:35,235 --> 00:01:39,777
+Back in Fleet, I mark that session reviewed and snooze another for an hour.
+
+25
+00:01:42,435 --> 00:01:46,849
+Tomorrow, I can reopen the board with fresh data, without asking again.
+
+26
+00:01:47,985 --> 00:01:51,930
+Agent Fleet. One place to pick up where your agents left off.
