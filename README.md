@@ -1,10 +1,12 @@
-# Agent Fleet Cockpit
+# Agent Fleet
 
-**What needs you today?** Agent Fleet Cockpit is a live OpenUI command center
-for your coding agents. It reads Claude Code, OpenCode, and Droid session
-metadata from your machine, then answers with full-screen boards instead of
-chat messages: a morning triage queue, spend analysis, agent comparisons, and
-session drill-downs.
+**One place to pick up where your coding agents left off.** Review overnight
+work, investigate unusual token usage, and prepare a handoff to another
+agent. Fleet reads session metadata from Claude Code, OpenCode, and Droid.
+
+[![Agent Fleet demo cover](demo/Agent-Fleet-cover.jpg)](https://raw.githubusercontent.com/sameerbandaru/agent-fleet/main/demo/Agent-Fleet.mp4)
+
+[Watch the 1:53 demo](https://raw.githubusercontent.com/sameerbandaru/agent-fleet/main/demo/Agent-Fleet.mp4) · [Captions](demo/Agent-Fleet.srt) · [Video chapters](demo/Submission.md)
 
 Built for [Burn The Chat](https://burnthechat.com) (Application track) with
 [OpenUI](https://www.openui.com) and Supabase.
@@ -20,12 +22,15 @@ Built for [Burn The Chat](https://burnthechat.com) (Application track) with
 - **Command chat** — ask for a board, then refine it. The model creates and
   edits dashboards with `create_dashboard`, `edit_dashboard`, and
   `get_dashboard`.
-- **Session detail** — click any session for token/cost/timeline detail and
-  review, snooze, pin, or annotate it.
+- **Token reports** — compare a session with others using the same model,
+  the same provider, or the whole fleet. Review, snooze, pin, or annotate it.
+- **Handoffs** — edit the task, notes and next step, then preview and copy a
+  prompt for Codex, Claude Code, OpenCode, or Droid. Review it for sensitive
+  information before sharing.
 - **Recent sessions table** — search, sort, filter by provider, and click
   through to a session without asking the model.
 - **Budget settings** — set a daily token budget, expensive-session threshold,
-  and quiet-session window from the topbar. The Morning Brief updates its
+  and quiet-session window in Budget & alerts. The Morning Brief updates its
   alerts and budget gauge.
 - **Saved views** — pin OpenUI artifacts and return tomorrow to fresh data.
 
@@ -96,10 +101,12 @@ npm run seed:dashboard   # create the Morning Brief OpenUI dashboard
 ## Demo mode
 
 Set `FLEET_DEMO_MODE=1` to force the seeded demo fleet even when Supabase is
-configured. Mutations are disabled in demo mode. Set `DEMO_DASHBOARD_ID` to the
-Morning Brief artifact id for a public demo deployment. The demo fleet uses a
-2,000,000-token daily budget by default so the budget gauge and alerts are
-visible; override it with `DEMO_DAILY_TOKEN_BUDGET`.
+configured. For a local walkthrough, open [the sandbox](http://localhost:3000/?demo=1)
+and select **Where did my tokens go? → Investigate → Prepare handoff**.
+Reviews, notes and budget settings stay in your browser until you reset the
+sandbox. The sandbox uses built-in views. Custom OpenUI boards require the
+connected workspace. The query parameter does not restrict access to live
+routes, so keep your single-owner instance private.
 
 ## Environment
 
@@ -124,8 +131,3 @@ Optional:
 - Server Actions verify same-origin requests and validate input with Zod.
 - The interpreter route is read-only and time-bounded. Dashboard tools never
   receive message contents.
-
-## Demo script
-
-See [`docs/demo-script.md`](docs/demo-script.md) for the two-minute buildathon
-walkthrough.
