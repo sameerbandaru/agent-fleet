@@ -33,7 +33,7 @@ export function ViewsRail({ activeId, building, onSelect, onBuild }: ViewsRailPr
         onClick={onBuild}
         disabled={building}
       >
-        {building ? "Building…" : "+ New Morning Brief"}
+        {building ? "Building…" : "Open Morning Brief"}
       </button>
 
       <div className="fleet-rail-label">Views</div>

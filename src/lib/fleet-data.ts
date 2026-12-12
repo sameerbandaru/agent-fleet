@@ -69,7 +69,6 @@ export interface FleetSettings {
   dailyTokenBudget: number | null;
   sessionTokenThreshold: number;
   quietMinutes: number;
-  defaultDashboardId: string | null;
   lastVisitAt: string | null;
   previousVisitAt: string | null;
 }
@@ -406,7 +405,6 @@ const DEFAULT_SETTINGS: FleetSettings = {
       : null,
   sessionTokenThreshold: 1_000_000,
   quietMinutes: 10,
-  defaultDashboardId: process.env.DEMO_DASHBOARD_ID ?? null,
   lastVisitAt: null,
   previousVisitAt: null,
 };
@@ -420,7 +418,7 @@ export async function getFleetSettings(): Promise<FleetSettings> {
   const { data, error } = await supabase
     .from("fleet_settings")
     .select(
-      "daily_token_budget, session_token_threshold, quiet_minutes, default_dashboard_id, last_visit_at, previous_visit_at",
+      "daily_token_budget, session_token_threshold, quiet_minutes, last_visit_at, previous_visit_at",
     )
     .eq("user_id", cfg.userId)
     .maybeSingle();
@@ -430,7 +428,6 @@ export async function getFleetSettings(): Promise<FleetSettings> {
     dailyTokenBudget: data.daily_token_budget === null ? null : Number(data.daily_token_budget),
     sessionTokenThreshold: Number(data.session_token_threshold),
     quietMinutes: Number(data.quiet_minutes),
-    defaultDashboardId: data.default_dashboard_id as string | null,
     lastVisitAt: data.last_visit_at as string | null,
     previousVisitAt: data.previous_visit_at as string | null,
   };

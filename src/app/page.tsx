@@ -12,7 +12,14 @@ export default async function HomePage({
   searchParams: Promise<{ demo?: string }>;
 }) {
   const demo = (await searchParams).demo === "1";
-  const ctx = !demo && isLiveConfigured() ? await getTriageContext() : null;
+  let ctx: Awaited<ReturnType<typeof getTriageContext>> | null = null;
+  if (!demo && isLiveConfigured()) {
+    try {
+      ctx = await getTriageContext();
+    } catch (error) {
+      console.error("[page] live fleet unavailable, using demo:", error);
+    }
+  }
   if (ctx?.fleet.mode === "live") {
     const {
       fleet,
@@ -50,6 +57,10 @@ export default async function HomePage({
   const query = sessions.find((s) => s.id === "demo-s4");
   if (query) query.tokensIn = 278700;
   const now = Date.parse(generatedAt);
+  const todayTokens = sessions.reduce(
+    (sum, s) => sum + s.tokensIn + s.tokensOut,
+    0,
+  );
   return (
     <CommandCenter
       key="demo"
@@ -60,7 +71,7 @@ export default async function HomePage({
         sessions,
         agents,
         states: {},
-        todayTokens: 660000,
+        todayTokens,
         previousDaysMedian: 900000,
         medianSessionTokens: median(
           sessions.map((s) => s.tokensIn + s.tokensOut),
@@ -69,7 +80,6 @@ export default async function HomePage({
           dailyTokenBudget: 1000000,
           sessionTokenThreshold: 150000,
           quietMinutes: 30,
-          defaultDashboardId: null,
           lastVisitAt: new Date(now - 8 * 3600000).toISOString(),
           previousVisitAt: null,
         },

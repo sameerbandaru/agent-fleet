@@ -2,11 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { createMorningBrief } from "@/lib/dashboard-service";
+import { isDemoMode } from "@/lib/env";
 import { assertSameOrigin } from "@/lib/server-guard";
 import { dashboards, dashboardContext } from "@/lib/dashboards";
 
 export async function generateBoardAction(question: string) {
   await assertSameOrigin();
+  if (isDemoMode()) {
+    return { ok: false as const, error: "Live boards are disabled in demo mode." };
+  }
   if (typeof question !== "string" || !question.trim() || question.length > 500)
     return {
       ok: false as const,
@@ -30,6 +34,9 @@ export async function generateBoardAction(question: string) {
 
 export async function createMorningBriefAction() {
   await assertSameOrigin();
+  if (isDemoMode()) {
+    return { ok: false as const, error: "Live boards are disabled in demo mode." };
+  }
   try {
     const { id } = await createMorningBrief();
     revalidatePath("/");

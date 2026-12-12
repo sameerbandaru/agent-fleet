@@ -11,3 +11,8 @@ export function envOr(name: string, fallback: string): string {
 export function isDevelopment() {
   return process.env.NODE_ENV === "development";
 }
+
+/** Public sandbox mode: local data only, with live APIs disabled. */
+export function isDemoMode() {
+  return process.env.FLEET_DEMO_MODE === "1";
+}

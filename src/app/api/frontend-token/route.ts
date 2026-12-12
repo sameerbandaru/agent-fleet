@@ -1,4 +1,5 @@
 import { openui, userId } from "@/lib/openui";
+import { isDemoMode } from "@/lib/env";
 import { NextResponse } from "next/server";
 
 /**
@@ -20,6 +21,12 @@ async function mintToken() {
 }
 
 export async function POST() {
+  if (isDemoMode()) {
+    return NextResponse.json(
+      { error: { message: "Live storage is disabled in demo mode." } },
+      { status: 403, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
   try {
     const { token, expires_at } = await mintToken();
     return NextResponse.json(

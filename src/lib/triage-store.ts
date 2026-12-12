@@ -72,9 +72,6 @@ export async function updateFleetSettings(
     row.session_token_threshold = patch.sessionTokenThreshold;
   }
   if (patch.quietMinutes !== undefined) row.quiet_minutes = patch.quietMinutes;
-  if (patch.defaultDashboardId !== undefined) {
-    row.default_dashboard_id = patch.defaultDashboardId;
-  }
   if (patch.lastVisitAt !== undefined) row.last_visit_at = patch.lastVisitAt;
   if (patch.previousVisitAt !== undefined) row.previous_visit_at = patch.previousVisitAt;
   const { error } = await c.supabase
@@ -96,8 +93,4 @@ export async function recordVisit(): Promise<ActionResult> {
     previousVisitAt: current.lastVisitAt,
     lastVisitAt: new Date().toISOString(),
   });
-}
-
-export async function saveDefaultDashboardId(id: string): Promise<ActionResult> {
-  return updateFleetSettings({ defaultDashboardId: id });
 }

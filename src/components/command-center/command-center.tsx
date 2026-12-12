@@ -117,7 +117,7 @@ function Workspace({ demo, input, cost }: Props) {
   const [building, setBuilding] = useState(false);
   const request = useRef(0);
   const bar = useRef<HTMLInputElement>(null);
-  const [since] = useState(() => {
+  const since = (() => {
     const { lastVisitAt, previousVisitAt } = input.settings;
     return !demo &&
       previousVisitAt &&
@@ -125,7 +125,7 @@ function Workspace({ demo, input, cost }: Props) {
       input.now - Date.parse(lastVisitAt) < 1800000
       ? previousVisitAt
       : lastVisitAt;
-  });
+  })();
   const [now, setNow] = useState(input.now);
   useEffect(() => {
     function restoreSandbox() {
@@ -145,6 +145,16 @@ function Workspace({ demo, input, cost }: Props) {
       void recordVisitAction().catch(() =>
         notify("Could not record this visit."),
       );
+    queueMicrotask(() => {
+      try {
+        const savedTheme = localStorage.getItem("agent-fleet-theme");
+        if (savedTheme === "dark" || savedTheme === "light") {
+          setDark(savedTheme === "dark");
+        }
+      } catch {
+        // Theme persistence is best-effort.
+      }
+    });
     const timer = setInterval(() => setNow(Date.now()), 60000);
     function shortcut(e: KeyboardEvent) {
       if (e.key === "Escape") toggle(false);
@@ -516,7 +526,20 @@ function Workspace({ demo, input, cost }: Props) {
           <button
             className="theme-switch"
             aria-label={dark ? "Light mode" : "Dark mode"}
-            onClick={() => setDark(!dark)}
+            onClick={() => {
+              setDark((value) => {
+                const next = !value;
+                try {
+                  localStorage.setItem(
+                    "agent-fleet-theme",
+                    next ? "dark" : "light",
+                  );
+                } catch {
+                  // Theme persistence is best-effort.
+                }
+                return next;
+              });
+            }}
           >
             {dark ? <Sun /> : <Moon />}
           </button>

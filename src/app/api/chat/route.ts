@@ -1,4 +1,5 @@
 import { graph } from "@/agent";
+import { isDemoMode } from "@/lib/env";
 import { resolveRequestedModel } from "@/lib/models";
 import { openui, ownsThread } from "@/lib/openui";
 import {
@@ -15,6 +16,12 @@ export const maxDuration = 300;
  * the browser's last message, the new question, is used.
  */
 export async function POST(request: Request) {
+  if (isDemoMode()) {
+    return Response.json(
+      { error: { message: "Live chat is disabled in demo mode." } },
+      { status: 403 },
+    );
+  }
   const {
     messages: input,
     threadId,

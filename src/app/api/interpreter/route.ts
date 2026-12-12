@@ -1,9 +1,16 @@
 import type { InterpreterRequest } from "@openuidev/server";
 import { dashboardContext, dashboards } from "@/lib/dashboards";
+import { isDemoMode } from "@/lib/env";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  if (isDemoMode()) {
+    return Response.json(
+      { error: { message: "Live boards are disabled in demo mode." } },
+      { status: 403 },
+    );
+  }
   let body: InterpreterRequest;
   try {
     body = (await request.json()) as InterpreterRequest;

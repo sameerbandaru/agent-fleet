@@ -67,7 +67,7 @@ npx @openuidev/cli@latest generate-api-key
 # Create the Supabase schema (SQL editor or `supabase db push`), then fill:
 #   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, FLEET_USER_ID
 
-npm run seed:dashboard   # creates the Morning Brief OpenUI dashboard
+npm run seed:dashboard   # create or refresh the Morning Brief board
 npm run dev              # http://localhost:3000
 ```
 
@@ -78,8 +78,8 @@ fictional fleet. To go live:
    (or apply `supabase/migrations/*`) in the SQL editor.
 2. Fill `.env` (see [`.env.example`](.env.example)): `SUPABASE_URL`,
    `SUPABASE_SERVICE_ROLE_KEY`, and `FLEET_USER_ID` (your auth user's id).
-3. Run `npm run seed:dashboard` to create the Morning Brief artifact and save
-   its id in `fleet_settings`.
+3. Optionally run `npm run seed:dashboard` to create or refresh the Morning
+   Brief board. The workspace can also build it on demand.
 4. On your machine, collect your real sessions:
 
    ```bash
@@ -100,13 +100,16 @@ npm run seed:dashboard   # create the Morning Brief OpenUI dashboard
 
 ## Demo mode
 
-Set `FLEET_DEMO_MODE=1` to force the seeded demo fleet even when Supabase is
-configured. For a local walkthrough, open [the sandbox](http://localhost:3000/?demo=1)
-and select **Where did my tokens go? → Investigate → Prepare handoff**.
-Reviews, notes and budget settings stay in your browser until you reset the
-sandbox. The sandbox uses built-in views. Custom OpenUI boards require the
-connected workspace. The query parameter does not restrict access to live
-routes, so keep your single-owner instance private.
+Set `FLEET_DEMO_MODE=1` to run the local sandbox and disable live chat, boards,
+and storage routes. For a local walkthrough, open
+[the sandbox](http://localhost:3000/?demo=1) and select **Where did my tokens
+go? → Investigate → Prepare handoff**. Reviews, notes and budget settings stay
+in your browser until you reset the sandbox.
+
+The `?demo=1` query parameter only switches the visible workspace; it does not
+protect live routes. For a public sandbox, set `FLEET_DEMO_MODE=1` on the
+server so `/chat`, `/api/chat`, `/api/interpreter`, and `/api/frontend-token`
+are disabled. Keep a live instance private.
 
 ## Environment
 
@@ -118,8 +121,7 @@ Required for live mode:
 Optional:
 
 - `OPENUI_DASHBOARD_MODEL` — model that builds/edits dashboards
-- `FLEET_DEMO_MODE=1` — force demo data
-- `DEMO_DASHBOARD_ID` — default board for demo deployments
+- `FLEET_DEMO_MODE=1` — run the local sandbox and disable live API routes
 - `DEMO_DAILY_TOKEN_BUDGET` — demo budget (defaults to 2,000,000)
 
 ## Security notes

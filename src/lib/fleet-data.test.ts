@@ -31,7 +31,6 @@ test("FleetSettings has defaults shape", () => {
     dailyTokenBudget: null,
     sessionTokenThreshold: 1_000_000,
     quietMinutes: 10,
-    defaultDashboardId: null,
     lastVisitAt: null,
     previousVisitAt: null,
   };
