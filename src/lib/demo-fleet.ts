@@ -4,7 +4,13 @@
  * Supabase env vars are absent, and for the public demo deployment.
  * All titles/cwds here are fictional sample data.
  */
-import type { FleetAgent, FleetData, FleetSession, UsageBucket } from "./fleet-data";
+import type {
+  FleetAgent,
+  FleetData,
+  FleetSession,
+  FleetUsageBucket,
+  UsageBucket,
+} from "./fleet-data";
 
 const HOUR = 3600_000;
 const MIN = 60_000;
@@ -64,7 +70,7 @@ const AGENTS: FleetAgent[] = [
   },
 ];
 
-const SESSIONS: FleetSession[] = [
+const SESSION_SEEDS = [
   {
     id: "demo-s1",
     provider: "droid",
@@ -156,6 +162,33 @@ const SESSIONS: FleetSession[] = [
     cwd: "~/projects/web-app",
   },
 ];
+
+const SESSIONS: FleetSession[] = SESSION_SEEDS.map((s) => ({
+  ...s,
+  cacheTokens: Math.round(s.tokensIn * 0.2),
+  messageCount: s.toolCalls * 2,
+  endedAt: s.status === "ended" ? s.lastActivityAt : null,
+  sourcePath: null,
+  agentId: AGENTS.find((a) => a.provider === s.provider)?.id ?? null,
+}));
+
+export function demoUsageBuckets(days: number): FleetUsageBucket[] {
+  const multipliers = [0.55, 0.7, 0.9, 0.75, 1.1, 1.35, 1.0, 0.95];
+  const out: FleetUsageBucket[] = [];
+  for (let d = days - 1; d >= 0; d--) {
+    const at = new Date(Date.now() - d * 86_400_000);
+    at.setHours(12, 0, 0, 0);
+    const base = 1_200_000 * (multipliers[d % multipliers.length] ?? 1);
+    out.push({
+      bucketStart: at.toISOString(),
+      provider: "claude-code",
+      model: "claude-sonnet-5-5",
+      tokensIn: Math.round(base * 0.8),
+      tokensOut: Math.round(base * 0.2),
+    });
+  }
+  return out;
+}
 
 function demoBuckets(): UsageBucket[] {
   // A believable workday curve: quiet overnight, ramp at 9am, dip at lunch.

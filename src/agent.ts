@@ -2,6 +2,7 @@ import { tool } from "@langchain/core/tools";
 import { StateSchema } from "@langchain/langgraph";
 import { ChatOpenAI } from "@langchain/openai";
 import { generateSystemPrompt } from "@openuidev/lang-core";
+import type { DashboardTools } from "@openuidev/server";
 import { createAgent, createMiddleware } from "langchain";
 import { z } from "zod";
 import librarySpec from "./generated/spec.json";
@@ -9,6 +10,7 @@ import { requiredEnv } from "./lib/env";
 import { DEFAULT_MODEL } from "./lib/models";
 import { openui } from "./lib/openui";
 import { getFleetSummary, getUsageSeries, listSessions } from "./lib/fleet-data";
+import { dashboardContext, dashboards } from "./lib/dashboards";
 
 // The generated spec carries the library and its prompt options; generateSystemPrompt takes them separately.
 const { promptOptions, ...library } = librarySpec;
@@ -45,6 +47,48 @@ const getUsageSeriesTool = tool(
     schema: z.object({
       hours: z.number().int().min(1).max(168).optional().describe("Hours of buckets, default 24."),
     }),
+  },
+);
+
+let dashboardToolsetPromise: Promise<DashboardTools> | null = null;
+function dashboardToolset(): Promise<DashboardTools> {
+  return (dashboardToolsetPromise ??= dashboards.tools(dashboardContext));
+}
+
+const createDashboardTool = tool(
+  async ({ title, prompt }) => {
+    const tools = await dashboardToolset();
+    return tools.create_dashboard.execute({ title, prompt });
+  },
+  {
+    name: "create_dashboard",
+    description:
+      "Create a live OpenUI dashboard for a fleet question. The prompt must name the data tools and layout; never include raw numbers.",
+    schema: z.object({ title: z.string(), prompt: z.string() }),
+  },
+);
+
+const editDashboardTool = tool(
+  async ({ id, prompt }) => {
+    const tools = await dashboardToolset();
+    return tools.edit_dashboard.execute({ id, prompt });
+  },
+  {
+    name: "edit_dashboard",
+    description: "Edit an existing live OpenUI dashboard. Only change what the user asked for.",
+    schema: z.object({ id: z.string(), prompt: z.string() }),
+  },
+);
+
+const getDashboardTool = tool(
+  async ({ id }) => {
+    const tools = await dashboardToolset();
+    return tools.get_dashboard.execute({ id });
+  },
+  {
+    name: "get_dashboard",
+    description: "Read a dashboard's title and OpenUI Lang content.",
+    schema: z.object({ id: z.string() }),
   },
 );
 
@@ -90,7 +134,14 @@ const persistTurn = createMiddleware({
 /** LangGraph owns the tool loop; OpenUI Cloud provides Chat Completions. */
 export const graph = createAgent({
   model: cloudModel(DEFAULT_MODEL),
-  tools: [getFleetSummaryTool, listSessionsTool, getUsageSeriesTool],
+  tools: [
+    getFleetSummaryTool,
+    listSessionsTool,
+    getUsageSeriesTool,
+    createDashboardTool,
+    editDashboardTool,
+    getDashboardTool,
+  ],
   systemPrompt: generateSystemPrompt({ cloud: true, library, promptOptions }),
   stateSchema: CloudAgentState,
   middleware: [selectedModel, persistTurn],

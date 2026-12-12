@@ -8,6 +8,7 @@ import {
 } from "@langchain/core/messages";
 
 export const runtime = "nodejs";
+export const maxDuration = 300;
 
 /**
  * Stream native LangGraph events. The earlier turns come from the thread's conversation, so only

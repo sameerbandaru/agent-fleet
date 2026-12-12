@@ -1,38 +1,53 @@
 # Agent Fleet Cockpit
 
-**Your coding agents, one board.** Agent Fleet Cockpit reads real session
-data from the coding agents on your machine — Claude Code, OpenCode, and
-Droid — and answers fleet questions as live interface instead of text:
-summary tiles, agent cards, session cards, and token-usage charts drawn from
-the same data the cockpit dashboard shows.
+**What needs you today?** Agent Fleet Cockpit is a live OpenUI command center
+for your coding agents. It reads Claude Code, OpenCode, and Droid session
+metadata from your machine, then answers with full-screen boards instead of
+chat messages: a morning triage queue, spend analysis, agent comparisons, and
+session drill-downs.
 
 Built for [Burn The Chat](https://burnthechat.com) (Application track) with
 [OpenUI](https://www.openui.com) and Supabase.
 
-## Two surfaces, one dataset
+## The Command Center
 
-- **`/` — Cockpit dashboard.** Fleet totals, per-agent cards with live
-  status, a 24-hour token-usage chart, and a recent-sessions table. Server
-  rendered from the same data layer the chat tools use.
-- **`/chat` — Ask your fleet.** An OpenUI Agent Interface with a custom
-  component library (`FleetSummary`, `AgentCard`, `SessionCard`,
-  `FleetAlert`, `TokenChart`). The model must call the fleet tools first —
-  it never invents numbers — then renders the answer with those components.
-  AgentCard buttons ask the follow-up question for you.
+- **Morning Brief** — a prioritized, evidence-backed queue of what needs
+  attention: unreviewed work, token outliers, spend spikes, quiet sessions,
+  offline agents, and budget thresholds.
+- **Live OpenUI boards** — every board is an OpenUI Lang program rendered by
+  `LiveArtifactRenderer`. Data refreshes through `/api/interpreter` without a
+  model call.
+- **Command chat** — ask for a board, then refine it. The model creates and
+  edits dashboards with `create_dashboard`, `edit_dashboard`, and
+  `get_dashboard`.
+- **Session detail** — click any session for token/cost/timeline detail and
+  review, snooze, pin, or annotate it.
+- **Recent sessions table** — search, sort, filter by provider, and click
+  through to a session without asking the model.
+- **Budget settings** — set a daily token budget, expensive-session threshold,
+  and quiet-session window from the topbar. The Morning Brief updates its
+  alerts and budget gauge.
+- **Saved views** — pin OpenUI artifacts and return tomorrow to fresh data.
 
 ## Data flow
 
 ```text
-your machine                          Supabase (your project)         the app
-collector/collect.mjs  ──upsert──▶  fleet_agents / agent_sessions ──▶ / (dashboard)
-  Claude Code JSONL                 usage_buckets (RLS per user)      /chat (tools, server-side)
-  OpenCode SQLite                   service-role key stays server     demo mode when unconfigured
-  Droid session settings
+collector/collect.mjs ──upsert──▶ Supabase
+  Claude Code JSONL               fleet_agents / agent_sessions
+  OpenCode SQLite                 usage_buckets
+  Droid settings                  fleet_triage / fleet_settings
+                                          │
+                                          ▼
+                              server data tools (read-only)
+                                          │
+                             /api/interpreter (OpenUI Query)
+                                          │
+                              LiveArtifactRenderer boards
 ```
 
 The collector uploads aggregates only: titles, models, token totals,
-tool-call and message counts, timestamps. Message contents are counted,
-never sent.
+tool-call and message counts, timestamps. Message contents are counted, never
+sent.
 
 ## Run it
 
@@ -44,43 +59,73 @@ npm install
 # OpenUI Gateway key (server-side): opens a browser sign-in and writes .env
 npx @openuidev/cli@latest generate-api-key
 
-npm run dev   # http://localhost:3000 — dashboard at /, chat at /chat
+# Create the Supabase schema (SQL editor or `supabase db push`), then fill:
+#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, FLEET_USER_ID
+
+npm run seed:dashboard   # creates the Morning Brief OpenUI dashboard
+npm run dev              # http://localhost:3000
 ```
 
-With no Supabase env vars set, everything runs in **demo mode** with a
-seeded fictional fleet. To go live:
+With no Supabase env vars set, everything runs in **demo mode** with a seeded
+fictional fleet. To go live:
 
 1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql)
-   in the SQL editor (tables + row-level security for `fleet_agents`,
-   `agent_sessions`, `usage_buckets`).
+   (or apply `supabase/migrations/*`) in the SQL editor.
 2. Fill `.env` (see [`.env.example`](.env.example)): `SUPABASE_URL`,
    `SUPABASE_SERVICE_ROLE_KEY`, and `FLEET_USER_ID` (your auth user's id).
-   The service-role key is server-only — never commit it, never ship it to
-   the browser.
-3. On your machine, collect your real sessions:
+3. Run `npm run seed:dashboard` to create the Morning Brief artifact and save
+   its id in `fleet_settings`.
+4. On your machine, collect your real sessions:
 
    ```bash
    node collector/collect.mjs --dry-run   # preview aggregates, uploads nothing
    node collector/collect.mjs             # upload to Supabase
    ```
 
-## Scripts
+## Useful commands
 
 ```bash
-npm run dev         # dashboard + chat (regenerates the library spec first)
-npm run typecheck
-npm run lint
-npm run build
-npm run deploy      # OpenUI CLI preview deploy to Vercel
+npm run dev              # Next.js dev server
+npm test                 # triage, pricing, and data-tool tests
+npm run typecheck        # TypeScript
+npm run lint             # ESLint
+npm run build            # production build
+npm run seed:dashboard   # create the Morning Brief OpenUI dashboard
 ```
+
+## Demo mode
+
+Set `FLEET_DEMO_MODE=1` to force the seeded demo fleet even when Supabase is
+configured. Mutations are disabled in demo mode. Set `DEMO_DASHBOARD_ID` to the
+Morning Brief artifact id for a public demo deployment. The demo fleet uses a
+2,000,000-token daily budget by default so the budget gauge and alerts are
+visible; override it with `DEMO_DAILY_TOKEN_BUDGET`.
+
+## Environment
+
+Required for live mode:
+
+- `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `FLEET_USER_ID`
+- `THESYS_API_KEY` (server-only, for OpenUI Gateway and dashboards)
+
+Optional:
+
+- `OPENUI_DASHBOARD_MODEL` — model that builds/edits dashboards
+- `FLEET_DEMO_MODE=1` — force demo data
+- `DEMO_DASHBOARD_ID` — default board for demo deployments
+- `DEMO_DAILY_TOKEN_BUDGET` — demo budget (defaults to 2,000,000)
 
 ## Security notes
 
 - `THESYS_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are server-only env vars;
-  the browser only ever sees the anon key (if you configure sign-in) and the
-  data the server chooses to return.
-- Row-level security restricts every table to its owner's rows
-  (`auth.uid() = user_id`); the collector writes with the service-role key
-  from your own machine only.
-- The collector never reads or uploads message contents — counts and
-  metadata only. Run `--dry-run` to preview exactly what would be sent.
+  never commit them or ship them to the browser.
+- Supabase RLS scopes every table to its owner. The server uses the service-role
+  key only after scoping queries to `FLEET_USER_ID`.
+- Server Actions verify same-origin requests and validate input with Zod.
+- The interpreter route is read-only and time-bounded. Dashboard tools never
+  receive message contents.
+
+## Demo script
+
+See [`docs/demo-script.md`](docs/demo-script.md) for the two-minute buildathon
+walkthrough.

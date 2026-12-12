@@ -9,9 +9,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Agent Fleet Cockpit — your coding agents, one board",
+  title: "Agent Fleet Cockpit — what needs you today?",
   description:
-    "A cockpit for local coding agents: live session, token, and model data from Claude Code, OpenCode, and Droid in Supabase, with an OpenUI chat that answers as fleet cards and charts. Built for Burn The Chat.",
+    "A live OpenUI command center for your coding agents: triage, spend, sessions, and comparisons built from real fleet data.",
 };
 
 export default function RootLayout({

@@ -7,15 +7,33 @@ import { NextResponse } from "next/server";
  * For multi-user apps, derive user_id from your server-side auth session
  * here — never from the request body.
  */
+async function mintToken() {
+  try {
+    return await openui.createFrontendToken({ userId });
+  } catch (error) {
+    // Gateway/network failures are retried once; 4xx errors are not.
+    const status = (error as { status?: number }).status;
+    if (status !== undefined && status < 500) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return openui.createFrontendToken({ userId });
+  }
+}
+
 export async function POST() {
   try {
-    const { token, expires_at } = await openui.createFrontendToken({ userId });
-    return NextResponse.json({ token, expires_at });
+    const { token, expires_at } = await mintToken();
+    return NextResponse.json(
+      { token, expires_at },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch (error) {
     // A missing THESYS_API_KEY has no status: let it surface as is.
     const status = (error as { status?: number }).status;
     if (status === undefined) throw error;
     console.error("[frontend-token] mint failed:", status, (error as Error).message);
-    return NextResponse.json({ error: { message: (error as Error).message } }, { status });
+    return NextResponse.json(
+      { error: { message: (error as Error).message } },
+      { status, headers: { "Cache-Control": "private, no-store" } },
+    );
   }
 }

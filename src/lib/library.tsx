@@ -9,12 +9,22 @@
  * through the fleet tools first and never invent numbers.
  */
 import { defineComponent, useTriggerAction } from "@openuidev/react-lang";
-import {
-  library as base,
-  promptOptions as basePrompt,
-} from "@openuidev/intelligent-ui-library";
+import { library as base } from "@openuidev/intelligent-ui-library";
 import { z } from "zod/v4";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
+import {
+  ActionRow,
+  AgentPulse,
+  BudgetGauge,
+  ComparisonTable,
+  FleetBrief,
+  InsightCallout,
+  SessionTable,
+  SpendChart,
+  Timeline,
+  TriageCard,
+  TriageQueue,
+} from "./fleet-components";
 
 const PANEL: CSSProperties = {
   border: "1px solid #3a405c",
@@ -251,35 +261,25 @@ const TokenChart = defineComponent({
 
 export const library = base.extend!({
   components: {
-    add: [FleetSummary, AgentCard, SessionCard, FleetAlert, TokenChart],
+    add: [
+      FleetSummary,
+      AgentCard,
+      SessionCard,
+      FleetAlert,
+      TokenChart,
+      FleetBrief,
+      TriageQueue,
+      TriageCard,
+      AgentPulse,
+      InsightCallout,
+      SessionTable,
+      SpendChart,
+      BudgetGauge,
+      ComparisonTable,
+      Timeline,
+      ActionRow,
+    ],
   },
 });
 
-const fleetPreamble =
-  "You are Agent Fleet Cockpit, an operations assistant for a developer's local coding agents (Claude Code, OpenCode, Droid, Codex). Every fleet question must be answered from the fleet tools — get_fleet_summary, list_sessions, get_usage_series — never from memory or guesses. If the tools return mode \"demo\", say the data is demo data and pass mode=\"demo\" to FleetSummary.";
-
-const fleetRules = [
-  "Always call a fleet tool before answering any question about agents, sessions, tokens, models, or activity, and use its numbers verbatim. Never invent agent names, session titles, token counts, statuses, or times. If a tool returns no matching sessions, say so plainly in a Text line instead of rendering empty cards.",
-  "Overview answers: render root Col as FleetSummary first (mode and totals exactly from get_fleet_summary), then a Grid (2 columns) of AgentCard components for every agent the tool returned, then TokenChart when the user asks about usage over time (call get_usage_series first). Keep one screenful.",
-  "Session questions: call list_sessions (filter by provider when the user names an agent), then render one SessionCard per session in a Grid, most recent first. For a single session deep-dive, one SessionCard plus a Text summary of its token split and tool calls is enough.",
-  "Set AgentCard's ask prop to a concrete follow-up like \"Show recent sessions for Claude Code\" so its View sessions button continues the conversation. SessionCard has no button.",
-  "Use FleetAlert only when tool data shows a concrete problem: a session still marked running but inactive for hours, a failed/error status, or one session consuming more tokens than the rest of the last 24h combined. Quote the evidence (session title, hours, tokens) in the detail text.",
-  "Relative times (\"4 min ago\") come from the tools — copy them verbatim, do not recompute or invent dates.",
-];
-
-const fleetExample = `Example: an overview answer built from get_fleet_summary + get_usage_series results:
-
-$demo = true
-root = Col([summary, agents, chart])
-summary = FleetSummary("Your fleet, last 24 hours", "demo", 3, 16, 312300, 98200, "claude-sonnet-5-5")
-a1 = AgentCard("Claude Code", "claude-code", "idle", "claude-sonnet-5-5", 6, 412800, "4 min ago", "Show recent sessions for Claude Code")
-a2 = AgentCard("Droid", "droid", "running", "claude-haiku-5-5", 3, 96400, "just now", "Show recent sessions for Droid")
-agents = Grid([a1, a2], 2)
-chart = TokenChart("Tokens per hour", [{label: "09:00", tokens: 9800}, {label: "10:00", tokens: 12400}, {label: "11:00", tokens: 15800}])`;
-
-export const promptOptions = {
-  ...basePrompt,
-  preamble: fleetPreamble,
-  additionalRules: [...fleetRules, ...(basePrompt.additionalRules ?? [])],
-  examples: [...(basePrompt.examples ?? []), fleetExample],
-};
+export { dashboardPromptOptions, promptOptions } from "./prompt-options";

@@ -37,11 +37,82 @@ export interface FleetSession {
   lastActivityAt: string | null;
   startedLabel: string;
   cwd: string | null;
+  cacheTokens: number;
+  messageCount: number;
+  endedAt: string | null;
+  sourcePath: string | null;
+  agentId: string | null;
 }
 
 export interface UsageBucket {
   label: string;
   tokens: number;
+}
+
+export interface FleetUsageBucket {
+  bucketStart: string;
+  provider: string;
+  model: string | null;
+  tokensIn: number;
+  tokensOut: number;
+}
+
+export interface TriageState {
+  sessionId: string;
+  reviewedAt: string | null;
+  snoozedUntil: string | null;
+  pinned: boolean;
+  note: string | null;
+}
+
+export interface FleetSettings {
+  dailyTokenBudget: number | null;
+  sessionTokenThreshold: number;
+  quietMinutes: number;
+  defaultDashboardId: string | null;
+  lastVisitAt: string | null;
+  previousVisitAt: string | null;
+}
+
+export interface SessionRow {
+  id: string;
+  title: string;
+  provider: string;
+  model: string | null;
+  status: string;
+  tokensIn: number;
+  tokensOut: number;
+  toolCalls: number;
+  startedLabel: string;
+  cwd: string | null;
+  costUsd: number | null;
+}
+
+export interface SpendPoint {
+  label: string;
+  tokens: number;
+  costUsd: number | null;
+  provider?: string;
+}
+
+export interface AgentPulseData {
+  name: string;
+  provider: string;
+  status: "running" | "idle" | "offline";
+  model: string | null;
+  sessions24h: number;
+  tokens: number;
+  costUsd: number | null;
+  lastActive: string;
+  machineName: string | null;
+}
+
+export interface ComparisonRow {
+  label: string;
+  sessions: number;
+  tokens: number;
+  costUsd: number | null;
+  tokensPerSession: number;
 }
 
 export interface FleetSummary {
@@ -81,13 +152,14 @@ export function relLabel(iso: string | null): string {
   return days === 1 ? "1 day ago" : `${days} days ago`;
 }
 
-interface SupabaseConfig {
+export interface SupabaseConfig {
   url: string;
   serviceKey: string;
   userId: string;
 }
 
-function supabaseConfig(): SupabaseConfig | null {
+export function supabaseConfig(): SupabaseConfig | null {
+  if (process.env.FLEET_DEMO_MODE === "1") return null;
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const userId = process.env.FLEET_USER_ID;
@@ -138,7 +210,7 @@ async function liveFleetData(cfg: SupabaseConfig): Promise<FleetData> {
       supabase
         .from("agent_sessions")
         .select(
-          "id, provider, provider_session_id, title, model, status, tokens_in, tokens_out, tool_calls, started_at, last_activity_at, cwd, agent_id",
+          "id, provider, provider_session_id, title, model, status, tokens_in, tokens_out, tool_calls, started_at, last_activity_at, cwd, agent_id, cache_tokens, message_count, ended_at, source_path",
         )
         .eq("user_id", cfg.userId)
         .order("started_at", { ascending: false })
@@ -161,6 +233,11 @@ async function liveFleetData(cfg: SupabaseConfig): Promise<FleetData> {
     lastActivityAt: r.last_activity_at,
     startedLabel: relLabel(r.started_at),
     cwd: r.cwd,
+    cacheTokens: Number(r.cache_tokens ?? 0),
+    messageCount: Number(r.message_count ?? 0),
+    endedAt: r.ended_at,
+    sourcePath: r.source_path,
+    agentId: r.agent_id,
   }));
 
   const agentById = new Map((agentRows ?? []).map((a) => [a.id, a]));
@@ -256,6 +333,106 @@ export async function getFleetSummary() {
       tokens: a.tokens,
       lastActive: a.lastActiveLabel,
     })),
+  };
+}
+
+export async function getUsageBuckets(
+  days = 7,
+): Promise<{ mode: FleetMode; buckets: FleetUsageBucket[] }> {
+  const cfg = supabaseConfig();
+  if (!cfg) {
+    const { demoUsageBuckets } = await import("./demo-fleet");
+    return { mode: "demo", buckets: demoUsageBuckets(days) };
+  }
+  const supabase = createClient(cfg.url, cfg.serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const { data, error } = await supabase
+    .from("usage_buckets")
+    .select("bucket_start, provider, model, tokens_in, tokens_out")
+    .eq("user_id", cfg.userId)
+    .gte("bucket_start", since)
+    .order("bucket_start", { ascending: true });
+  if (error) throw new Error(`usage_buckets query failed: ${error.message}`);
+  return {
+    mode: "live",
+    buckets: (data ?? []).map((r) => ({
+      bucketStart: r.bucket_start as string,
+      provider: r.provider as string,
+      model: r.model as string | null,
+      tokensIn: Number(r.tokens_in ?? 0),
+      tokensOut: Number(r.tokens_out ?? 0),
+    })),
+  };
+}
+
+export async function getTriageStates(
+  sessionIds: string[],
+): Promise<Record<string, TriageState>> {
+  const cfg = supabaseConfig();
+  if (!cfg || sessionIds.length === 0) return {};
+  const supabase = createClient(cfg.url, cfg.serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await supabase
+    .from("fleet_triage")
+    .select("session_id, reviewed_at, snoozed_until, pinned, note")
+    .eq("user_id", cfg.userId)
+    .in("session_id", sessionIds);
+  if (error) throw new Error(`fleet_triage query failed: ${error.message}`);
+  return Object.fromEntries(
+    (data ?? []).map((r) => [
+      r.session_id as string,
+      {
+        sessionId: r.session_id as string,
+        reviewedAt: r.reviewed_at as string | null,
+        snoozedUntil: r.snoozed_until as string | null,
+        pinned: Boolean(r.pinned),
+        note: r.note as string | null,
+      },
+    ]),
+  );
+}
+
+const demoBudget = Number(process.env.DEMO_DAILY_TOKEN_BUDGET);
+
+const DEFAULT_SETTINGS: FleetSettings = {
+  dailyTokenBudget:
+    process.env.FLEET_DEMO_MODE === "1"
+      ? Number.isFinite(demoBudget) && demoBudget > 0
+        ? demoBudget
+        : 2_000_000
+      : null,
+  sessionTokenThreshold: 1_000_000,
+  quietMinutes: 10,
+  defaultDashboardId: process.env.DEMO_DASHBOARD_ID ?? null,
+  lastVisitAt: null,
+  previousVisitAt: null,
+};
+
+export async function getFleetSettings(): Promise<FleetSettings> {
+  const cfg = supabaseConfig();
+  if (!cfg) return DEFAULT_SETTINGS;
+  const supabase = createClient(cfg.url, cfg.serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await supabase
+    .from("fleet_settings")
+    .select(
+      "daily_token_budget, session_token_threshold, quiet_minutes, default_dashboard_id, last_visit_at, previous_visit_at",
+    )
+    .eq("user_id", cfg.userId)
+    .maybeSingle();
+  if (error) throw new Error(`fleet_settings query failed: ${error.message}`);
+  if (!data) return DEFAULT_SETTINGS;
+  return {
+    dailyTokenBudget: data.daily_token_budget === null ? null : Number(data.daily_token_budget),
+    sessionTokenThreshold: Number(data.session_token_threshold),
+    quietMinutes: Number(data.quiet_minutes),
+    defaultDashboardId: data.default_dashboard_id as string | null,
+    lastVisitAt: data.last_visit_at as string | null,
+    previousVisitAt: data.previous_visit_at as string | null,
   };
 }
 

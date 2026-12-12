@@ -228,6 +228,50 @@
     "TokenChart": {
       "signature": "TokenChart(title?: string, buckets: {label: string, tokens: number}[])",
       "description": "Bar chart of tokens per hour bucket, newest last. Pass buckets exactly as returned by get_usage_series."
+    },
+    "FleetBrief": {
+      "signature": "FleetBrief(headline: string, subhead?: string, mode?: \"live\" | \"demo\", stats?: {label: string, value: string}[])",
+      "description": "Header for a fleet board: headline, subhead, live/demo badge, and compact stats. Use once at the top."
+    },
+    "TriageQueue": {
+      "signature": "TriageQueue(items: TriageCard[], title?: string, emptyText?: string)",
+      "description": "Prioritized list of things needing attention. Pass items exactly as returned by get_triage_queue."
+    },
+    "TriageCard": {
+      "signature": "TriageCard(id: string, entityType: \"session\" | \"agent\" | \"fleet\", title: string, provider?: string, model?: string, status?: string, tokens?: number, costUsd?: number, lastActivityAt?: string, cwd?: string, sessionId?: string, agentId?: string, severity: \"critical\" | \"high\" | \"medium\" | \"low\" | \"info\", score?: number, reasons: {kind: string, severity: \"critical\" | \"high\" | \"medium\" | \"low\" | \"info\", title: string, detail: string, evidence: string[]}[])",
+      "description": "One prioritized triage item with evidence and actions. Prefer TriageQueue for lists."
+    },
+    "AgentPulse": {
+      "signature": "AgentPulse(name: string, provider: string, status: \"running\" | \"idle\" | \"offline\", model?: string, sessions24h?: number, tokens?: number, costUsd?: number, lastActive?: string, machineName?: string)",
+      "description": "One agent's live status, sessions, tokens, cost, and last activity."
+    },
+    "InsightCallout": {
+      "signature": "InsightCallout(title: string, detail: string, severity?: \"info\" | \"warning\" | \"danger\")",
+      "description": "A short, evidence-backed observation or recommendation."
+    },
+    "SessionTable": {
+      "signature": "SessionTable(rows: {id: string, title: string, provider: string, model?: string, status?: string, tokensIn?: number, tokensOut?: number, toolCalls?: number, startedLabel?: string, cwd?: string, costUsd?: number}[], title?: string)",
+      "description": "Searchable, sortable session table. Pass rows from get_session_table. Row click opens detail."
+    },
+    "SpendChart": {
+      "signature": "SpendChart(title?: string, series: {label: string, tokens: number, costUsd?: number, provider?: string}[], mode?: \"tokens\" | \"cost\")",
+      "description": "Bar chart of tokens or estimated cost over time. Pass series from get_spend_series."
+    },
+    "BudgetGauge": {
+      "signature": "BudgetGauge(used: number, budget?: number, projected?: number, label?: string)",
+      "description": "Daily token budget usage and projected end-of-day state."
+    },
+    "ComparisonTable": {
+      "signature": "ComparisonTable(title?: string, rows: {label: string, sessions: number, tokens: number, costUsd?: number, tokensPerSession?: number}[])",
+      "description": "Provider or model comparison rows from get_agent_comparison."
+    },
+    "Timeline": {
+      "signature": "Timeline(title?: string, events: {label: string, at: string, detail?: string}[])",
+      "description": "A compact lifecycle timeline for a session or agent."
+    },
+    "ActionRow": {
+      "signature": "ActionRow(actions: {label: string, prompt?: string, sessionId?: string, variant?: \"primary\" | \"ghost\" | \"danger\"}[])",
+      "description": "A row of host-handled actions, such as asking a follow-up or opening a session."
     }
   },
   "componentGroups": [
@@ -735,6 +779,39 @@
       },
       "TokenChart": {
         "$ref": "#/$defs/TokenChart"
+      },
+      "FleetBrief": {
+        "$ref": "#/$defs/FleetBrief"
+      },
+      "TriageQueue": {
+        "$ref": "#/$defs/TriageQueue"
+      },
+      "TriageCard": {
+        "$ref": "#/$defs/TriageCard"
+      },
+      "AgentPulse": {
+        "$ref": "#/$defs/AgentPulse"
+      },
+      "InsightCallout": {
+        "$ref": "#/$defs/InsightCallout"
+      },
+      "SessionTable": {
+        "$ref": "#/$defs/SessionTable"
+      },
+      "SpendChart": {
+        "$ref": "#/$defs/SpendChart"
+      },
+      "BudgetGauge": {
+        "$ref": "#/$defs/BudgetGauge"
+      },
+      "ComparisonTable": {
+        "$ref": "#/$defs/ComparisonTable"
+      },
+      "Timeline": {
+        "$ref": "#/$defs/Timeline"
+      },
+      "ActionRow": {
+        "$ref": "#/$defs/ActionRow"
       }
     },
     "required": [
@@ -794,7 +871,18 @@
       "AgentCard",
       "SessionCard",
       "FleetAlert",
-      "TokenChart"
+      "TokenChart",
+      "FleetBrief",
+      "TriageQueue",
+      "TriageCard",
+      "AgentPulse",
+      "InsightCallout",
+      "SessionTable",
+      "SpendChart",
+      "BudgetGauge",
+      "ComparisonTable",
+      "Timeline",
+      "ActionRow"
     ],
     "additionalProperties": false,
     "$defs": {
@@ -2655,6 +2743,530 @@
         ],
         "additionalProperties": false,
         "description": "Bar chart of tokens per hour bucket, newest last. Pass buckets exactly as returned by get_usage_series."
+      },
+      "FleetBrief": {
+        "type": "object",
+        "properties": {
+          "headline": {
+            "type": "string"
+          },
+          "subhead": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "demo"
+            ]
+          },
+          "stats": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "headline"
+        ],
+        "additionalProperties": false,
+        "description": "Header for a fleet board: headline, subhead, live/demo badge, and compact stats. Use once at the top."
+      },
+      "TriageQueue": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/TriageCard"
+            }
+          },
+          "title": {
+            "type": "string"
+          },
+          "emptyText": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "Prioritized list of things needing attention. Pass items exactly as returned by get_triage_queue."
+      },
+      "TriageCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string",
+            "enum": [
+              "session",
+              "agent",
+              "fleet"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "tokens": {
+            "type": "number"
+          },
+          "costUsd": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lastActivityAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cwd": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "agentId": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info"
+            ]
+          },
+          "score": {
+            "type": "number"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "critical",
+                    "high",
+                    "medium",
+                    "low",
+                    "info"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "kind",
+                "severity",
+                "title",
+                "detail",
+                "evidence"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "entityType",
+          "title",
+          "severity",
+          "reasons"
+        ],
+        "additionalProperties": false,
+        "description": "One prioritized triage item with evidence and actions. Prefer TriageQueue for lists."
+      },
+      "AgentPulse": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "idle",
+              "offline"
+            ]
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sessions24h": {
+            "type": "number"
+          },
+          "tokens": {
+            "type": "number"
+          },
+          "costUsd": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lastActive": {
+            "type": "string"
+          },
+          "machineName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "provider",
+          "status"
+        ],
+        "additionalProperties": false,
+        "description": "One agent's live status, sessions, tokens, cost, and last activity."
+      },
+      "InsightCallout": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "danger"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "detail"
+        ],
+        "additionalProperties": false,
+        "description": "A short, evidence-backed observation or recommendation."
+      },
+      "SessionTable": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "provider": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string"
+                },
+                "tokensIn": {
+                  "type": "number"
+                },
+                "tokensOut": {
+                  "type": "number"
+                },
+                "toolCalls": {
+                  "type": "number"
+                },
+                "startedLabel": {
+                  "type": "string"
+                },
+                "cwd": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "costUsd": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "provider"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "additionalProperties": false,
+        "description": "Searchable, sortable session table. Pass rows from get_session_table. Row click opens detail."
+      },
+      "SpendChart": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "tokens": {
+                  "type": "number"
+                },
+                "costUsd": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "provider": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "tokens"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "tokens",
+              "cost"
+            ]
+          }
+        },
+        "required": [
+          "series"
+        ],
+        "additionalProperties": false,
+        "description": "Bar chart of tokens or estimated cost over time. Pass series from get_spend_series."
+      },
+      "BudgetGauge": {
+        "type": "object",
+        "properties": {
+          "used": {
+            "type": "number"
+          },
+          "budget": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "projected": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "used"
+        ],
+        "additionalProperties": false,
+        "description": "Daily token budget usage and projected end-of-day state."
+      },
+      "ComparisonTable": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "sessions": {
+                  "type": "number"
+                },
+                "tokens": {
+                  "type": "number"
+                },
+                "costUsd": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "tokensPerSession": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "label",
+                "sessions",
+                "tokens"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "additionalProperties": false,
+        "description": "Provider or model comparison rows from get_agent_comparison."
+      },
+      "Timeline": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "at"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "additionalProperties": false,
+        "description": "A compact lifecycle timeline for a session or agent."
+      },
+      "ActionRow": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "prompt": {
+                  "type": "string"
+                },
+                "sessionId": {
+                  "type": "string"
+                },
+                "variant": {
+                  "type": "string",
+                  "enum": [
+                    "primary",
+                    "ghost",
+                    "danger"
+                  ]
+                }
+              },
+              "required": [
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "actions"
+        ],
+        "additionalProperties": false,
+        "description": "A row of host-handled actions, such as asking a follow-up or opening a session."
       }
     },
     "functions": {
@@ -4247,11 +4859,13 @@
   "promptOptions": {
     "bindings": true,
     "additionalRules": [
-      "Always call a fleet tool before answering any question about agents, sessions, tokens, models, or activity, and use its numbers verbatim. Never invent agent names, session titles, token counts, statuses, or times. If a tool returns no matching sessions, say so plainly in a Text line instead of rendering empty cards.",
-      "Overview answers: render root Col as FleetSummary first (mode and totals exactly from get_fleet_summary), then a Grid (2 columns) of AgentCard components for every agent the tool returned, then TokenChart when the user asks about usage over time (call get_usage_series first). Keep one screenful.",
-      "Session questions: call list_sessions (filter by provider when the user names an agent), then render one SessionCard per session in a Grid, most recent first. For a single session deep-dive, one SessionCard plus a Text summary of its token split and tool calls is enough.",
-      "Set AgentCard's ask prop to a concrete follow-up like \"Show recent sessions for Claude Code\" so its View sessions button continues the conversation. SessionCard has no button.",
-      "Use FleetAlert only when tool data shows a concrete problem: a session still marked running but inactive for hours, a failed/error status, or one session consuming more tokens than the rest of the last 24h combined. Quote the evidence (session title, hours, tokens) in the detail text.",
+      "Always call a fleet tool before answering any question about agents, sessions, tokens, models, or activity, and use its numbers verbatim. Never invent agent names, session titles, token counts, statuses, or times.",
+      "For any overview, triage, comparison, or spend question, call create_dashboard with a prompt that names the data tools and layout. Do not print the numbers yourself; the dashboard queries them.",
+      "When the user asks to change the current board, call edit_dashboard with the board id. When you need to know the current board, call get_dashboard.",
+      "Overview answers: render root Col as FleetSummary first (mode and totals exactly from get_fleet_summary), then a Grid (2 columns) of AgentCard components for every agent the tool returned, then TokenChart when the user asks about usage over time.",
+      "Session questions: call list_sessions (filter by provider when the user names an agent), then render one SessionCard per session in a Grid, most recent first. For more than three sessions, create a dashboard with SessionTable instead.",
+      "Set AgentCard's ask prop to a concrete follow-up like \"Show recent sessions for Claude Code\" so its View sessions button continues the conversation.",
+      "Use FleetAlert only when tool data shows a concrete problem. Quote the evidence (session title, hours, tokens) in the detail text.",
       "Relative times (\"4 min ago\") come from the tools — copy them verbatim, do not recompute or invent dates.",
       "Compose the answer like a page, not a form letter: a Title, a short Text, then a mix of blocks that show the content. Row, Grid and Carousel to set things side by side; Badge rows for quick facts; Card only to group a block; Popover for an aside.",
       "Use Image only with a URL the user or a tool gave in this conversation. Never write an image URL yourself, even for a famous place or product: it will often be wrong. Without a URL, show the subject with an Icon, Badges or an Svg drawing instead.",
@@ -4279,6 +4893,6 @@
       "Example 3: Step-by-step instructions with a drawing for each step, driven by $step:\n\nroot = Col([head, viewer, strip])\n$step = 0\nhead = Col([Title(\"Build a small bookcase\", \"xl\"), Text(\"Four steps and about 30 minutes. You need the Allen key from the box and a hammer.\", \"md\", \"muted\")], 2)\nsteps = [{title: \"Lay out the parts\", text: \"Two sides, the top, one shelf and the bottom. Tap the 12 wooden dowels into the holes on the sides.\"}, {title: \"Fix the boards to one side\", text: \"Push the top, shelf and bottom onto one side's dowels, then turn each cam lock clockwise until it pulls tight.\"}, {title: \"Add the other side\", text: \"Fit the second side onto the free dowels and tighten its cam locks the same way.\"}, {title: \"Nail on the back\", text: \"Lay it face down, check the corners are square, then nail the back panel about every 10 cm.\"}]\ns0 = Svg([Rect(16, 20, 22, 120, \"surface\", \"ink\", 2), Rect(48, 20, 22, 120, \"surface\", \"ink\", 2), Rect(100, 28, 120, 16, \"surface\", \"ink\", 2), Rect(100, 68, 120, 16, \"surface\", \"ink\", 2), Rect(100, 108, 120, 16, \"surface\", \"ink\", 2), Circle(27, 36, 3, \"chart1\"), Circle(27, 80, 3, \"chart1\"), Circle(27, 124, 3, \"chart1\"), SvgText(\"Sides\", 43, 154, 11, \"muted\", \"middle\"), SvgText(\"Top\", 160, 22, 11, \"muted\", \"middle\"), SvgText(\"Shelf\", 160, 62, 11, \"muted\", \"middle\"), SvgText(\"Bottom\", 160, 102, 11, \"muted\", \"middle\")], \"0 0 240 160\", \"The parts: two sides, a top, a shelf and a bottom\")\ns1 = Svg([Rect(40, 16, 18, 128, \"surface\", \"ink\", 2), Rect(58, 16, 130, 14, \"surface\", \"ink\", 2), Rect(58, 72, 130, 14, \"surface\", \"ink\", 2), Rect(58, 130, 130, 14, \"surface\", \"ink\", 2), Circle(68, 23, 4, \"info\"), Circle(68, 79, 4, \"info\"), Circle(68, 137, 4, \"info\"), Line(212, 79, 196, 79, \"info\", 2), Polygon(\"192,79 200,74 200,84\", \"info\"), SvgText(\"Cam lock\", 74, 104, 11, \"info\")], \"0 0 240 160\", \"Cam locks join the top, shelf and bottom to one side\")\ns2 = Svg([Rect(40, 16, 18, 128, \"surface\", \"ink\", 2), Rect(58, 16, 130, 14, \"surface\", \"ink\", 2), Rect(58, 72, 130, 14, \"surface\", \"ink\", 2), Rect(58, 130, 130, 14, \"surface\", \"ink\", 2), Rect(196, 16, 18, 128, \"surface\", \"info\", 2), Line(232, 80, 220, 80, \"info\", 2), Polygon(\"216,80 224,75 224,85\", \"info\")], \"0 0 240 160\", \"The second side slides onto the panels\")\ns3 = Svg([Rect(40, 16, 160, 128, \"#EFE9DF\", \"ink\", 2), Rect(40, 16, 160, 14, \"surface\", \"ink\", 2), Rect(40, 72, 160, 14, \"surface\", \"ink\", 2), Rect(40, 130, 160, 14, \"surface\", \"ink\", 2), Circle(48, 50, 2.5, \"ink\"), Circle(192, 50, 2.5, \"ink\"), Circle(48, 108, 2.5, \"ink\"), Circle(192, 108, 2.5, \"ink\"), SvgText(\"Back panel\", 120, 56, 11, \"muted\", \"middle\")], \"0 0 240 160\", \"The back panel nailed to the frame\")\ndrawings = [s0, s1, s2, s3]\nviewer = Card([Row([Badge(\"Step \" + ($step + 1) + \" of 4\", \"info\"), Spacer(), Caption(@Format(@Percent($step + 1, 4), \"percent\") + \" done\")], 2), Box([drawings[$step]], null, null, 3, \"surface\", \"lg\"), Title(steps[$step].title, \"md\"), Text(steps[$step].text, \"sm\"), Row([Button(\"Back\", @Set($step, @Clamp($step - 1, 0, 3)), \"outline\", null, null, \"arrow-left\", $step == 0), Spacer(), Button(\"Next step\", @Set($step, @Clamp($step + 1, 0, 3)), \"solid\", null, null, \"arrow-right\", $step == 3)], 2)], null, null, 4)\nstrip = Grid(@Each(@Range(0, 4), \"i\", Pressable([drawings[i], Caption((i + 1) + \". \" + steps[i].title)], @Set($step, i), i == $step, 2)), 4, 110, 2)",
       "Example: an overview answer built from get_fleet_summary + get_usage_series results:\n\n$demo = true\nroot = Col([summary, agents, chart])\nsummary = FleetSummary(\"Your fleet, last 24 hours\", \"demo\", 3, 16, 312300, 98200, \"claude-sonnet-5-5\")\na1 = AgentCard(\"Claude Code\", \"claude-code\", \"idle\", \"claude-sonnet-5-5\", 6, 412800, \"4 min ago\", \"Show recent sessions for Claude Code\")\na2 = AgentCard(\"Droid\", \"droid\", \"running\", \"claude-haiku-5-5\", 3, 96400, \"just now\", \"Show recent sessions for Droid\")\nagents = Grid([a1, a2], 2)\nchart = TokenChart(\"Tokens per hour\", [{label: \"09:00\", tokens: 9800}, {label: \"10:00\", tokens: 12400}, {label: \"11:00\", tokens: 15800}])"
     ],
-    "preamble": "You are Agent Fleet Cockpit, an operations assistant for a developer's local coding agents (Claude Code, OpenCode, Droid, Codex). Every fleet question must be answered from the fleet tools — get_fleet_summary, list_sessions, get_usage_series — never from memory or guesses. If the tools return mode \"demo\", say the data is demo data and pass mode=\"demo\" to FleetSummary."
+    "preamble": "You are Agent Fleet Cockpit, an operations assistant for a developer's local coding agents (Claude Code, OpenCode, Droid, Codex). Every fleet question must be answered from the fleet tools — get_fleet_summary, list_sessions, get_usage_series, and the dashboard tools — never from memory or guesses. If the tools return mode \"demo\", say the data is demo data."
   }
 }
