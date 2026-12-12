@@ -15,11 +15,11 @@ import {
 } from "@openuidev/react-ui";
 import { OpenUICloudProvider } from "@openuidev/react-ui/cloud";
 import { defineLiveArtifactRenderer } from "@openuidev/react-ui/cloud/agent-interface";
-import { OpenUIWordmark } from "@/components/openui-wordmark";
+import { FLEET_ICON } from "@/components/fleet-mark";
 import { usePersistedModel } from "@/hooks/use-persisted-model";
 import { library } from "@/lib/library";
 import { MODEL_OPTIONS } from "@/lib/models";
-import { OPENUI_LOGO, STARTERS } from "@/lib/starters";
+import { STARTERS } from "@/lib/starters";
 
 export interface DashboardArtifactRef {
   id?: string;
@@ -140,12 +140,12 @@ export default function AgentChat({
           llm={llm}
           componentLibrary={library}
           artifactRenderers={renderers}
-          logoUrl={OPENUI_LOGO}
+          logoUrl={FLEET_ICON}
           theme={{ mode }}
         >
           {variant === "full" ? (
             <>
-              <AgentInterface.SidebarHeader agentName={<OpenUIWordmark mode={mode} />} />
+              <AgentInterface.SidebarHeader agentName="Agent Fleet" />
               <AgentInterface.SidebarFooter>
                 <AgentInterface.ThemeModeToggle mode={mode} onModeChange={setPreference} />
               </AgentInterface.SidebarFooter>
@@ -169,7 +169,7 @@ export default function AgentChat({
             title={variant === "panel" ? "Ask your fleet" : "What needs you today?"}
             description={
               variant === "panel"
-                ? "Triage, spend, sessions. Your answer becomes the board."
+                ? "Find sessions to review, track token usage, or compare agents."
                 : "Ask about your coding agents and get a live board back — triage, spend, sessions, and comparisons built from real fleet data."
             }
             starterVariant={variant === "panel" ? "short" : "card"}

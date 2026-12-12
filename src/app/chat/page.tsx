@@ -1,5 +1,3 @@
-import "@openuidev/react-ui/styles/index.css";
-
 import AgentChat from "@/components/agent-chat";
 
 export const dynamic = "force-dynamic";

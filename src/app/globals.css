@@ -142,17 +142,6 @@ body {
   margin-bottom: 18px;
 }
 
-.fleet-brand-mark {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--fleet-accent);
-  color: #111;
-  font-weight: 900;
-}
-
 .fleet-brand-title {
   font-weight: 800;
   font-size: 14px;
@@ -202,6 +191,7 @@ body {
 
 .fleet-rail-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 
@@ -392,13 +382,59 @@ body {
   background: var(--fleet-panel);
 }
 
-.fleet-chat-pane .openui-agent-sidebar-container,
-.fleet-chat-pane .openui-agent-sidebar-resize-edge {
-  display: none !important;
-}
-
 .fleet-chat-pane .openui-agent-container {
   width: 100% !important;
+  height: 100% !important;
+}
+
+.fleet-chat-pane .openui-agent-mobile-header {
+  border-bottom: 1px solid var(--fleet-border);
+}
+
+.fleet-chat-pane .openui-agent-welcome-screen {
+  overflow-y: auto;
+  justify-content: safe center;
+  padding: 20px;
+}
+
+.fleet-chat-pane .openui-agent-welcome-screen__title {
+  line-height: 1.2;
+  font-size: 24px;
+  font-weight: 650;
+  font-variation-settings: "wght" 650;
+  letter-spacing: -0.03em;
+}
+
+.fleet-chat-pane .openui-agent-welcome-screen__header,
+.fleet-chat-pane .openui-agent-welcome-screen__composer-starters-container {
+  flex-shrink: 0;
+}
+
+.fleet-chat-pane .openui-agent-welcome-screen__description {
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 290px;
+}
+
+/* The embedded assistant uses OpenUI's mobile layout at every width. */
+.fleet-chat-pane .openui-agent-container--mobile .openui-agent-welcome-screen__desktop-starters {
+  display: block;
+}
+
+.fleet-chat-pane .openui-agent-conversation-starter__carousel-content {
+  flex-direction: column;
+  width: 100%;
+}
+
+.fleet-chat-pane .openui-agent-conversation-starter-item-short {
+  width: 100%;
+  min-height: 42px;
+  border-radius: 10px;
+  gap: 10px;
+}
+
+.fleet-chat-pane .openui-agent-conversation-starter-item-short__icon {
+  color: var(--fleet-accent);
 }
 
 @media (max-width: 1180px) {
@@ -661,17 +697,6 @@ body {
   color: var(--fleet-muted);
 }
 
-.fleet-loading-mark {
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  background: var(--fleet-accent);
-  color: #111;
-  font-weight: 900;
-}
-
 .fleet-loading-bar {
   width: 180px;
   height: 4px;
@@ -727,6 +752,9 @@ body {
   }
   .fleet-chat-pane.open {
     display: block;
+  }
+  .fleet-chat-pane.open + .fleet-chat-toggle {
+    bottom: calc(62dvh + 8px);
   }
   .fleet-chat-toggle {
     display: block;

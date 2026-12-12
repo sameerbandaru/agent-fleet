@@ -1,6 +1,3 @@
-// One mark for both themes: the mascot reads on light and dark surfaces.
-export const OPENUI_LOGO = "/openui-logo.svg";
-
 export const STARTERS = [
   {
     displayText: "What needs me today?",
