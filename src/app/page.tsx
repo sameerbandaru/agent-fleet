@@ -5,5 +5,11 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [fleet, settings] = await Promise.all([getFleetData(), getFleetSettings()]);
-  return <CommandCenter initialDashboardId={settings.defaultDashboardId} mode={fleet.mode} />;
+  return (
+    <CommandCenter
+      initialDashboardId={settings.defaultDashboardId}
+      initialSettings={settings}
+      mode={fleet.mode}
+    />
+  );
 }

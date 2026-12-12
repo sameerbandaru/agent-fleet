@@ -22,6 +22,11 @@ Built for [Burn The Chat](https://burnthechat.com) (Application track) with
   `get_dashboard`.
 - **Session detail** — click any session for token/cost/timeline detail and
   review, snooze, pin, or annotate it.
+- **Recent sessions table** — search, sort, filter by provider, and click
+  through to a session without asking the model.
+- **Budget settings** — set a daily token budget, expensive-session threshold,
+  and quiet-session window from the topbar. The Morning Brief updates its
+  alerts and budget gauge.
 - **Saved views** — pin OpenUI artifacts and return tomorrow to fresh data.
 
 ## Data flow
@@ -92,7 +97,9 @@ npm run seed:dashboard   # create the Morning Brief OpenUI dashboard
 
 Set `FLEET_DEMO_MODE=1` to force the seeded demo fleet even when Supabase is
 configured. Mutations are disabled in demo mode. Set `DEMO_DASHBOARD_ID` to the
-Morning Brief artifact id for a public demo deployment.
+Morning Brief artifact id for a public demo deployment. The demo fleet uses a
+2,000,000-token daily budget by default so the budget gauge and alerts are
+visible; override it with `DEMO_DAILY_TOKEN_BUDGET`.
 
 ## Environment
 
@@ -106,6 +113,7 @@ Optional:
 - `OPENUI_DASHBOARD_MODEL` — model that builds/edits dashboards
 - `FLEET_DEMO_MODE=1` — force demo data
 - `DEMO_DASHBOARD_ID` — default board for demo deployments
+- `DEMO_DAILY_TOKEN_BUDGET` — demo budget (defaults to 2,000,000)
 
 ## Security notes
 

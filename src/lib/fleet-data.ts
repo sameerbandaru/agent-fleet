@@ -395,8 +395,15 @@ export async function getTriageStates(
   );
 }
 
+const demoBudget = Number(process.env.DEMO_DAILY_TOKEN_BUDGET);
+
 const DEFAULT_SETTINGS: FleetSettings = {
-  dailyTokenBudget: null,
+  dailyTokenBudget:
+    process.env.FLEET_DEMO_MODE === "1"
+      ? Number.isFinite(demoBudget) && demoBudget > 0
+        ? demoBudget
+        : 2_000_000
+      : null,
   sessionTokenThreshold: 1_000_000,
   quietMinutes: 10,
   defaultDashboardId: process.env.DEMO_DASHBOARD_ID ?? null,

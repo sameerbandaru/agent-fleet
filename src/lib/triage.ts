@@ -11,6 +11,13 @@ import {
 import { estimateCostUsd } from "./pricing";
 import { buildTriage, median, type TriageItem } from "./triage-rules";
 
+function localDayKey(iso: string): string {
+  const date = new Date(iso);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+    date.getDate(),
+  ).padStart(2, "0")}`;
+}
+
 function toSessionRow(s: FleetSession): SessionRow {
   return {
     id: s.id,
@@ -37,7 +44,7 @@ async function getTriageContext() {
   const dayTotals = new Map<string, number>();
   const dayCosts = new Map<string, { cost: number; complete: boolean }>();
   for (const b of usage.buckets) {
-    const day = b.bucketStart.slice(0, 10);
+    const day = localDayKey(b.bucketStart);
     dayTotals.set(day, (dayTotals.get(day) ?? 0) + b.tokensIn + b.tokensOut);
     const cost = estimateCostUsd(b.model, b.tokensIn, b.tokensOut);
     const current = dayCosts.get(day) ?? { cost: 0, complete: true };
@@ -45,7 +52,7 @@ async function getTriageContext() {
     else current.cost += cost;
     dayCosts.set(day, current);
   }
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayKey = localDayKey(new Date().toISOString());
   const todayTokens = dayTotals.get(todayKey) ?? 0;
   const todayCost = dayCosts.get(todayKey);
   const todayCostUsd = todayCost?.complete ? todayCost.cost : null;
@@ -245,8 +252,9 @@ export async function getSpendSeries(
     { label: string; tokens: number; cost: number; complete: boolean; provider?: string }
   >();
   for (const b of buckets) {
-    const key = groupBy === "provider" ? b.provider : b.bucketStart.slice(0, 10);
-    const label = groupBy === "provider" ? b.provider : key.slice(5);
+    const day = localDayKey(b.bucketStart);
+    const key = groupBy === "provider" ? b.provider : day;
+    const label = groupBy === "provider" ? b.provider : day.slice(5);
     const current = groups.get(key) ?? {
       label,
       tokens: 0,

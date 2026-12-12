@@ -142,39 +142,39 @@ export default function AgentChat({
           artifactRenderers={renderers}
           logoUrl={OPENUI_LOGO}
           theme={{ mode }}
-          starters={STARTERS}
         >
-          {variant === "panel" ? (
-            <AgentInterface.Sidebar>
-              <AgentInterface.SidebarHeader agentName="Fleet" />
-              <AgentInterface.SidebarContent>
-                <AgentInterface.NewChatButton />
-              </AgentInterface.SidebarContent>
-            </AgentInterface.Sidebar>
-          ) : (
+          {variant === "full" ? (
             <>
               <AgentInterface.SidebarHeader agentName={<OpenUIWordmark mode={mode} />} />
               <AgentInterface.SidebarFooter>
                 <AgentInterface.ThemeModeToggle mode={mode} onModeChange={setPreference} />
               </AgentInterface.SidebarFooter>
             </>
-          )}
-          <AgentInterface.MobileHeader agentName="" logo={modelSwitcher} />
+          ) : null}
+          <AgentInterface.MobileHeader
+            agentName={variant === "panel" ? "Fleet assistant" : ""}
+            logo={variant === "panel" ? undefined : modelSwitcher}
+          />
           <AgentInterface.ThreadHeader
             showChatTitle={false}
             start={
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                {modelSwitcher}
+                {variant === "panel" ? null : modelSwitcher}
                 <ChatBridge prompt={pendingPrompt} onConsumed={onPendingPromptConsumed} />
               </div>
             }
           />
           <AgentInterface.Welcome
-            image={<WelcomeMascot />}
-            title="What needs you today?"
-            description="Ask about your coding agents and get a live board back — triage, spend, sessions, and comparisons built from real fleet data."
-            starterVariant="card"
-            glowAnimation
+            image={variant === "panel" ? undefined : <WelcomeMascot />}
+            title={variant === "panel" ? "Ask your fleet" : "What needs you today?"}
+            description={
+              variant === "panel"
+                ? "Triage, spend, sessions. Your answer becomes the board."
+                : "Ask about your coding agents and get a live board back — triage, spend, sessions, and comparisons built from real fleet data."
+            }
+            starterVariant={variant === "panel" ? "short" : "card"}
+            starters={STARTERS}
+            glowAnimation={variant === "full"}
           />
         </AgentInterface>
       </OpenUICloudProvider>

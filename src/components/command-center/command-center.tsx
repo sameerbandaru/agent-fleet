@@ -5,30 +5,40 @@ import { OpenUICloudProvider, useArtifactList } from "@openuidev/react-ui/cloud"
 import AgentChat, { type DashboardArtifactRef } from "@/components/agent-chat";
 import { createMorningBriefAction } from "@/app/actions/dashboards";
 import { recordVisitAction } from "@/app/actions/triage";
+import type { FleetSettings } from "@/lib/fleet-data";
 import { FleetActionProvider } from "./fleet-action-provider";
 import { FleetCanvas } from "./fleet-canvas";
 import { SessionDetailDrawer } from "./session-detail-drawer";
+import { SettingsDrawer } from "./settings-drawer";
 import { ViewsRail } from "./views-rail";
 
 export function CommandCenter({
   initialDashboardId,
+  initialSettings,
   mode,
 }: {
   initialDashboardId: string | null;
+  initialSettings: FleetSettings;
   mode: "live" | "demo";
 }) {
   return (
     <OpenUICloudProvider token="/api/frontend-token">
-      <CommandCenterInner initialDashboardId={initialDashboardId} mode={mode} />
+      <CommandCenterInner
+        initialDashboardId={initialDashboardId}
+        initialSettings={initialSettings}
+        mode={mode}
+      />
     </OpenUICloudProvider>
   );
 }
 
 function CommandCenterInner({
   initialDashboardId,
+  initialSettings,
   mode,
 }: {
   initialDashboardId: string | null;
+  initialSettings: FleetSettings;
   mode: "live" | "demo";
 }) {
   const [active, setActive] = useState<DashboardArtifactRef | null>(
@@ -39,6 +49,8 @@ function CommandCenterInner({
   const [filter, setFilter] = useState<{ provider?: string; search?: string }>({});
   const [detailId, setDetailId] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
+  const [settings, setSettings] = useState(initialSettings);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [building, setBuilding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const artifacts = useArtifactList({ filter: { type: "dashboard" } });
@@ -127,9 +139,15 @@ function CommandCenterInner({
                 </option>
               ))}
             </select>
-            <span className={`fleet-badge ${mode}`}>{mode === "live" ? "Live" : "Demo"}</span>
+            <span className={`fleet-badge ${mode}`}>
+              <span className="fleet-live-dot" />
+              {mode === "live" ? "Live" : "Demo"}
+            </span>
             <button type="button" onClick={refresh}>
               Refresh
+            </button>
+            <button type="button" onClick={() => setSettingsOpen(true)}>
+              Settings
             </button>
             <a href="/chat">Open chat</a>
           </div>
@@ -158,6 +176,19 @@ function CommandCenterInner({
             onAsk={ask}
           />
         </FleetActionProvider>
+        <SettingsDrawer
+          open={settingsOpen}
+          settings={settings}
+          mode={mode}
+          onClose={() => setSettingsOpen(false)}
+          onSaved={(next) => {
+            setSettings(next);
+            setSettingsOpen(false);
+            // Query results are cached by the live renderer; a reload guarantees
+            // the budget gauge and triage queue reflect the new thresholds.
+            window.location.reload();
+          }}
+        />
       </main>
       <aside className={`fleet-chat-pane ${chatOpen ? "open" : ""}`}>
         <AgentChat

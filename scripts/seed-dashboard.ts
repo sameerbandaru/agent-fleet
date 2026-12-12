@@ -1,23 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
-import { dashboardContext, dashboards } from "../src/lib/dashboards";
-import { MORNING_BRIEF_PROMPT } from "../src/lib/dashboard-prompts";
-import { openui, userId } from "../src/lib/openui";
+import { createOrEditMorningBrief } from "../src/lib/morning-brief";
 
 async function main() {
-  const response = await dashboards.create(
-    { title: "Morning Brief", prompt: MORNING_BRIEF_PROMPT },
-    dashboardContext,
-    { signal: AbortSignal.timeout(300_000) },
-  );
-
-  const list = await openui.artifacts.list({
-    userId,
-    kind: "dashboard",
-    name: "Morning Brief",
-    limit: 10,
-  });
-  const artifact = list.data.find((item) => item.name === "Morning Brief") ?? list.data[0];
-  if (!artifact) throw new Error("Dashboard created but not found in artifact list");
+  const { id, response } = await createOrEditMorningBrief();
 
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -30,7 +15,7 @@ async function main() {
     const { error } = await supabase.from("fleet_settings").upsert(
       {
         user_id: fleetUser,
-        default_dashboard_id: artifact.id,
+        default_dashboard_id: id,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id" },
@@ -39,7 +24,7 @@ async function main() {
     saved = true;
   }
 
-  console.log(JSON.stringify({ id: artifact.id, saved, response }, null, 2));
+  console.log(JSON.stringify({ id, saved, response }, null, 2));
 }
 
 main().catch((error) => {

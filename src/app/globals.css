@@ -308,10 +308,34 @@ body {
 }
 
 .fleet-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 11px;
   font-weight: 700;
   padding: 3px 9px;
   border-radius: 999px;
+}
+
+.fleet-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  box-shadow: 0 0 0 0 currentColor;
+  animation: fleet-pulse 2.4s ease-out infinite;
+}
+
+@keyframes fleet-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
 }
 
 .fleet-badge.live {
@@ -582,6 +606,49 @@ body {
   border-radius: 999px;
   font-size: 12px;
   z-index: 80;
+}
+
+.fleet-settings {
+  max-width: 460px;
+}
+
+.fleet-settings-intro {
+  color: var(--fleet-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin-bottom: 18px;
+}
+
+.fleet-settings-field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fleet-settings-field input {
+  width: 100%;
+  background: var(--fleet-panel-2);
+  border: 1px solid var(--fleet-border);
+  color: var(--fleet-text);
+  border-radius: 8px;
+  padding: 9px 10px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.fleet-settings-field small {
+  color: var(--fleet-muted);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.fleet-settings-note {
+  color: var(--fleet-warning);
+  font-size: 12px;
+  margin-bottom: 12px;
 }
 
 .fleet-loading,
