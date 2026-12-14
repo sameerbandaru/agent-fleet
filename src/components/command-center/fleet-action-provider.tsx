@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  markReviewedAction,
   pinSessionAction,
   snoozeSessionAction,
 } from "@/app/actions/triage";
@@ -28,29 +27,36 @@ export function FleetActionProvider({
   children: ReactNode;
 }) {
   const [pending, setPending] = useState(false);
+  const inFlight = useRef(false);
 
   const run = useCallback(
     async (fn: () => Promise<{ ok: boolean; error?: string }>) => {
+      if (mode === "demo" || inFlight.current) return;
+      inFlight.current = true;
       setPending(true);
-      const result = await fn();
-      setPending(false);
-      if (!result.ok) onError(result.error ?? "Action failed");
-      else onRefresh();
+      try {
+        const result = await fn();
+        if (!result.ok) onError(result.error ?? "Could not save the change.");
+        else onRefresh();
+      } catch {
+        onError("Could not confirm the change. Refresh and check before trying again.");
+      } finally {
+        inFlight.current = false;
+        setPending(false);
+      }
     },
-    [onError, onRefresh],
+    [mode, onError, onRefresh],
   );
 
   const value = useMemo(
     () => ({
       mode,
+      pending,
       filter,
       openSession: onOpenSession,
       ask: onAsk,
       showInBoard: onShowInBoard,
       refresh: onRefresh,
-      reviewSession: async (id: string) => {
-        await run(() => markReviewedAction(id));
-      },
       snoozeSession: async (id: string, minutes: number) => {
         await run(() => snoozeSessionAction(id, minutes));
       },
@@ -58,7 +64,7 @@ export function FleetActionProvider({
         await run(() => pinSessionAction(id, pinned));
       },
     }),
-    [mode, filter, onOpenSession, onAsk, onShowInBoard, onRefresh, run],
+    [mode, pending, filter, onOpenSession, onAsk, onShowInBoard, onRefresh, run],
   );
 
   return (

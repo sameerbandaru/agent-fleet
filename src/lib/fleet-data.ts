@@ -7,6 +7,7 @@
  * the Supabase env vars are absent, so the app always runs.
  */
 import { createClient } from "@supabase/supabase-js";
+import { reviewEvidenceSchema, type ReviewEvidence } from "./review-evidence";
 
 export type FleetMode = "live" | "demo";
 
@@ -60,6 +61,7 @@ export interface FleetUsageBucket {
 export interface TriageState {
   sessionId: string;
   reviewedAt: string | null;
+  reviewedEvidence?: ReviewEvidence | null;
   snoozedUntil: string | null;
   pinned: boolean;
   note: string | null;
@@ -239,11 +241,11 @@ async function liveFleetData(cfg: SupabaseConfig): Promise<FleetData> {
     agentId: r.agent_id,
   }));
 
-  const agentById = new Map((agentRows ?? []).map((a) => [a.id, a]));
   const perAgent = new Map<string, { count: number; tokens: number; model: string | null }>();
   for (const s of sessions) {
-    // Sessions carry agent_id in the raw rows; fall back to provider grouping.
-    const key = s.provider;
+    // Unattributed sessions remain in fleet totals but are not assigned to a machine.
+    if (!s.agentId) continue;
+    const key = s.agentId;
     const cur = perAgent.get(key) ?? { count: 0, tokens: 0, model: s.model };
     if (s.startedAt && new Date(s.startedAt).toISOString() >= since24h) cur.count += 1;
     cur.tokens += s.tokensIn + s.tokensOut;
@@ -252,7 +254,7 @@ async function liveFleetData(cfg: SupabaseConfig): Promise<FleetData> {
   }
 
   const agents: FleetAgent[] = (agentRows ?? []).map((a) => {
-    const agg = perAgent.get(a.provider) ?? { count: 0, tokens: 0, model: null };
+    const agg = perAgent.get(a.id) ?? { count: 0, tokens: 0, model: null };
     const lastSeen = a.last_seen_at as string | null;
     const status: FleetAgent["status"] = !lastSeen
       ? "offline"
@@ -274,8 +276,6 @@ async function liveFleetData(cfg: SupabaseConfig): Promise<FleetData> {
       lastActiveLabel: relLabel(lastSeen),
     };
   });
-  // Keep agentById referenced for future per-agent joins (avoid unused warnings in stricter lint).
-  void agentById;
 
   const { data: bucketRows } = await supabase
     .from("usage_buckets")
@@ -376,7 +376,7 @@ export async function getTriageStates(
   });
   const { data, error } = await supabase
     .from("fleet_triage")
-    .select("session_id, reviewed_at, snoozed_until, pinned, note")
+    .select("session_id, reviewed_at, reviewed_evidence, snoozed_until, pinned, note")
     .eq("user_id", cfg.userId)
     .in("session_id", sessionIds);
   if (error) throw new Error(`fleet_triage query failed: ${error.message}`);
@@ -386,6 +386,7 @@ export async function getTriageStates(
       {
         sessionId: r.session_id as string,
         reviewedAt: r.reviewed_at as string | null,
+        reviewedEvidence: reviewEvidenceSchema.safeParse(r.reviewed_evidence).data ?? null,
         snoozedUntil: r.snoozed_until as string | null,
         pinned: Boolean(r.pinned),
         note: r.note as string | null,

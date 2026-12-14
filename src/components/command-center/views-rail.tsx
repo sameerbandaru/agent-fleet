@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+
 import {
   useArtifactDelete,
   useArtifactList,
@@ -13,12 +15,27 @@ interface ViewsRailProps {
   building: boolean;
   onSelect: (id: string) => void;
   onBuild: () => void;
+  onRebuild?: () => void;
 }
 
-export function ViewsRail({ activeId, building, onSelect, onBuild }: ViewsRailProps) {
-  const { artifacts, isLoading, error, refresh } = useArtifactList({
+export function ViewsRail({ activeId, building, onSelect, onBuild, onRebuild }: ViewsRailProps) {
+  const { artifacts, isLoading, error, refresh, hasMore, loadMore } = useArtifactList({
     filter: { type: "dashboard" },
   });
+  const briefList = useArtifactList({
+    filter: { type: "dashboard", search: "Morning Brief", isOwner: true },
+  });
+  const brief = briefList.artifacts.find((artifact) => artifact.title === "Morning Brief");
+  const [renameError, setRenameError] = useState("");
+  const wasBuilding = useRef(building);
+  const refreshBrief = briefList.refresh;
+  useEffect(() => {
+    if (wasBuilding.current && !building) {
+      refresh();
+      refreshBrief();
+    }
+    wasBuilding.current = building;
+  }, [building, refresh, refreshBrief]);
   const pin = useArtifactPin();
   const unpin = useArtifactUnpin();
   const remove = useArtifactDelete();
@@ -30,13 +47,23 @@ export function ViewsRail({ activeId, building, onSelect, onBuild }: ViewsRailPr
       <button
         type="button"
         className="fleet-build-button"
-        onClick={onBuild}
-        disabled={building}
+        onClick={() => (brief ? onSelect(brief.id) : onBuild())}
+        disabled={building || (!brief && (briefList.isLoading || !!briefList.error))}
       >
         {building ? "Building…" : "Open Morning Brief"}
       </button>
 
+      {briefList.error && !brief ? (
+        <button type="button" onClick={refreshBrief}>Retry loading Morning Brief</button>
+      ) : null}
+      {brief && onRebuild ? (
+        <button type="button" disabled={building} onClick={() => {
+          if (window.confirm("Rebuild the saved Morning Brief layout?")) onRebuild();
+        }}>Rebuild Morning Brief</button>
+      ) : null}
+
       <div className="fleet-rail-label">Views</div>
+      {renameError ? <p role="alert">{renameError}</p> : null}
       {isLoading ? <div className="fleet-rail-muted">Loading views…</div> : null}
       {error ? (
         <div className="fleet-rail-error">
@@ -82,13 +109,20 @@ export function ViewsRail({ activeId, building, onSelect, onBuild }: ViewsRailPr
                   +
                 </button>
               )}
-              {artifact.isEditable ? (
+              {artifact.isEditable && artifact.id !== brief?.id ? (
                 <button
                   type="button"
                   title="Rename"
                   onClick={() => {
                     const title = window.prompt("Board name", artifact.title);
-                    if (title?.trim()) void update.update(artifact.id, { title: title.trim() });
+                    if (!title?.trim()) return;
+                    if (title.trim().toLowerCase() === "morning brief") {
+                      setRenameError("Morning Brief is reserved. Choose another name.");
+                      return;
+                    }
+                    setRenameError("");
+                    void update.update(artifact.id, { title: title.trim() });
+
                   }}
                 >
                   ✎
@@ -113,6 +147,7 @@ export function ViewsRail({ activeId, building, onSelect, onBuild }: ViewsRailPr
           </div>
         ))}
       </div>
+      {hasMore ? <button type="button" onClick={loadMore}>Load more boards</button> : null}
     </section>
   );
 }

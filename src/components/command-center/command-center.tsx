@@ -26,8 +26,21 @@ import {
   Coins,
   Clock3,
   ArrowRight,
+  GitCompareArrows,
+  NotebookPen,
+  History,
+  Gauge,
 } from "lucide-react";
 import { FleetMark } from "@/components/fleet-mark";
+import { CollisionRadar } from "./collision-radar";
+import { DecisionCards } from "./decision-cards";
+import { decisionStorageKey } from "@/lib/decision-cards";
+import { OvernightReplay } from "./overnight-replay";
+import { BudgetReserve } from "./budget-reserve";
+import { ReviewHero } from "./review-hero";
+import { DemoReplayBoard } from "./demo-replay-board";
+import { matchesReviewEvidence, reviewEvidence, type ReviewEvidence } from "@/lib/review-evidence";
+import { demoReplayInput } from "@/lib/demo-replay";
 import { ViewsRail } from "./views-rail";
 import { FleetCanvas } from "./fleet-canvas";
 import { FleetActionProvider } from "./fleet-action-provider";
@@ -37,10 +50,11 @@ import { handoffRequest, type Destination } from "@/lib/session-insights";
 import type { DashboardArtifactRef } from "@/components/agent-chat";
 import {
   buildTriage,
+  isSessionReviewed,
   type TriageInput,
   type TriageItem,
 } from "@/lib/triage-rules";
-import type { FleetSettings, TriageState } from "@/lib/fleet-data";
+import type { FleetSession, FleetSettings, TriageState } from "@/lib/fleet-data";
 import { formatCompact as fmt, formatUsd } from "@/lib/format";
 import {
   tokens,
@@ -64,9 +78,11 @@ import {
 import "./workspace.css";
 
 type Input = TriageInput & { settings: FleetSettings };
-type Props = { demo: boolean; input: Input; cost: number | null };
+type UsagePoint = { provider: string; tokens: number; costUsd: number | null };
+type Scope = "today-tokens" | "today-cost" | "24h" | "recently-synced";
+type Props = { demo: boolean; input: Input; cost: number | null; liveUnavailable?: boolean; dailyUsage?: UsagePoint[] };
 type Local = { states: Input["states"]; settings: Input["settings"] };
-const key = "agent-fleet-sandbox-v1";
+const key = "agent-fleet-sandbox-v2";
 const icons = {
   brief: Sunrise,
   inbox: Inbox,
@@ -74,6 +90,10 @@ const icons = {
   spend: ChartNoAxesColumn,
   agents: Users,
   settings: SlidersHorizontal,
+  collision: GitCompareArrows,
+  decisions: NotebookPen,
+  overnight: History,
+  reserve: Gauge,
 };
 const views = Object.keys(icons) as (keyof typeof icons)[];
 const suggestions = [
@@ -84,6 +104,9 @@ const suggestions = [
   "Set a 1M token budget",
 ];
 export function CommandCenter(props: Props) {
+  if (props.liveUnavailable) return (
+    <main className="desk"><h1>Fleet data unavailable</h1><p>Your live data could not be refreshed. No sample data has been substituted.</p><p><Link href="/">Try again</Link></p><Link href="/?demo=1">Open the sample replay</Link></main>
+  );
   const workspace = <Workspace {...props} />;
   return props.demo ? (
     workspace
@@ -94,13 +117,18 @@ export function CommandCenter(props: Props) {
   );
 }
 
-function Workspace({ demo, input, cost }: Props) {
+function Workspace({ demo, input: sourceInput, cost, dailyUsage }: Props) {
+  const [day, setDay] = useState<1 | 2>(1);
+  const input = demo ? demoReplayInput(sourceInput, day) : sourceInput;
+  const [scope, setScope] = useState<Scope>();
   const router = useRouter();
   const [refreshing, transition] = useTransition();
   const [local, setLocal] = useState<Local | null>(null);
   const [view, setView] = useState<View>("brief");
+  const [decisionSession, setDecisionSession] = useState<FleetSession>();
   const [dark, setDark] = useState(false);
   const [detail, open] = useState<string | null>(null);
+  const [inspectedEvidence, setInspectedEvidence] = useState<ReviewEvidence | null>(null);
   const [tab, setTab] = useState<SessionTab>("Overview");
   const [handoffMode, setHandoffMode] = useState(false);
   const [destination, setDestination] = useState<Destination>();
@@ -113,6 +141,7 @@ function Workspace({ demo, input, cost }: Props) {
   );
   const [draft, setDraft] = useState<number | null>(null);
   const [board, setBoard] = useState<DashboardArtifactRef | null>(null);
+  const [sampleSaved, setSampleSaved] = useState(false);
   const [revision, bump] = useState(0);
   const [building, setBuilding] = useState(false);
   const request = useRef(0);
@@ -126,10 +155,12 @@ function Workspace({ demo, input, cost }: Props) {
       ? previousVisitAt
       : lastVisitAt;
   })();
-  const [now, setNow] = useState(input.now);
+  const [wallNow, setNow] = useState(input.now);
+  const now = demo ? input.now : wallNow;
   useEffect(() => {
     function restoreSandbox() {
       try {
+        setSampleSaved(localStorage.getItem("agent-fleet-sample-board") === "saved");
         const saved = localStorage.getItem(key);
         if (saved) {
           const data = JSON.parse(saved);
@@ -177,18 +208,10 @@ function Workspace({ demo, input, cost }: Props) {
   }, [demo]);
   const { settings, states } = local ?? input;
   const { sessions, agents, todayTokens } = input;
-  // The sample sessions move with the clock. A completed sample review
-  // stays completed until the sandbox is reset.
-  const reviewStates = demo
-    ? Object.fromEntries(
-        Object.entries(states).map(([id, state]) => [
-          id,
-          state.reviewedAt
-            ? { ...state, reviewedAt: new Date(now).toISOString() }
-            : state,
-        ]),
-      )
-    : states;
+  const lastSync = agents.flatMap((a) => a.lastSeenAt ? [a.lastSeenAt] : []).sort().at(-1);
+  const syncLabel = lastSync ? `Synced ${new Date(lastSync).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "No sync recorded";
+  const syncDelayed = !lastSync || now - Date.parse(lastSync) > 15 * 60_000;
+  const reviewStates = states;
   const triage = buildTriage({ ...input, settings, states: reviewStates, now });
   const all = [...triage.pinned, ...triage.items];
   const selected = sessions.find((s) => s.id === detail);
@@ -222,12 +245,14 @@ function Workspace({ demo, input, cost }: Props) {
     })
     .sort((a, b) => b.total - a.total);
   const sum = totals.reduce((n, t) => n + t.total, 0);
-  function go(next: View, provider?: string) {
+  function go(next: View, provider?: string, nextScope?: Scope, search?: string) {
+    setScope(nextScope);
+    setDecisionSession(undefined);
     setHandoffMode(false);
     request.current++;
     setBuilding(false);
     setView(next);
-    filterBy({ provider });
+    filterBy({ provider, search });
     toggle(false);
     open(null);
     notify("");
@@ -235,7 +260,6 @@ function Workspace({ demo, input, cost }: Props) {
     window.scrollTo(0, 0);
   }
   function refresh() {
-    setNow(Date.now());
     bump((v) => v + 1);
     if (!demo) transition(() => router.refresh());
   }
@@ -249,7 +273,7 @@ function Workspace({ demo, input, cost }: Props) {
     }
   }
   async function save(
-    run: () => Promise<{ ok: boolean; error?: string }>,
+    run: () => Promise<{ ok: boolean; error?: string; stale?: boolean }>,
     data: Local,
     success: string,
   ) {
@@ -259,6 +283,7 @@ function Workspace({ demo, input, cost }: Props) {
       if (!demo) {
         const result = await run();
         if (!result.ok) {
+          if (result.stale) refresh();
           notify(result.error ?? "Could not save changes.");
           return;
         }
@@ -274,6 +299,8 @@ function Workspace({ demo, input, cost }: Props) {
     }
   }
   function change(id: string, patch: Partial<TriageState>) {
+    if (demo && patch.snoozedUntil) patch = { ...patch, snoozedUntil: new Date(now + 3_600_000).toISOString() };
+    if (demo && patch.reviewedAt && selected) patch = { ...patch, reviewedAt: selected.lastActivityAt ?? new Date(now).toISOString(), reviewedEvidence: reviewEvidence(selected) };
     const state = states[id] ?? {
       sessionId: id,
       pinned: false,
@@ -284,7 +311,7 @@ function Workspace({ demo, input, cost }: Props) {
     void save(
       () =>
         patch.reviewedAt
-          ? markReviewedAction(id)
+          ? (inspectedEvidence ? markReviewedAction(id, inspectedEvidence, patch.note ?? undefined) : Promise.resolve({ ok: false, error: "Open the session before reviewing it." }))
           : patch.snoozedUntil
             ? snoozeSessionAction(id, 60)
             : patch.pinned !== undefined
@@ -298,7 +325,7 @@ function Workspace({ demo, input, cost }: Props) {
           : "Changes saved.",
     );
   }
-  async function generate(q?: string) {
+  async function generate(q?: string, mode: "create" | "rebuild" = "create") {
     if (demo) return;
     toggle(false);
     notify("");
@@ -307,7 +334,7 @@ function Workspace({ demo, input, cost }: Props) {
     try {
       const result = q
         ? await generateBoardAction(q)
-        : await createMorningBriefAction();
+        : await createMorningBriefAction(mode);
       if (id !== request.current) return;
       if (!result.ok) {
         notify(result.error);
@@ -333,8 +360,7 @@ function Workspace({ demo, input, cost }: Props) {
     if (
       !demo &&
       !handoff &&
-      !suggestions.includes(q) &&
-      match?.view !== "settings"
+      !match
     ) {
       void generate(q);
       return;
@@ -357,6 +383,7 @@ function Workspace({ demo, input, cost }: Props) {
   const visible = sessions
     .filter(
       (s) =>
+        (scope !== "24h" || (!!s.startedAt && Date.parse(s.startedAt) > now - 86_400_000)) &&
         (!filter.provider || s.provider === filter.provider) &&
         (!filter.search ||
           [s.title, s.model, s.provider, s.cwd]
@@ -370,6 +397,12 @@ function Workspace({ demo, input, cost }: Props) {
         : (b.lastActivityAt ?? "").localeCompare(a.lastActivityAt ?? ""),
     );
   function inspect(id: string, initial: SessionTab = "Overview") {
+    const session = sessions.find((entry) => entry.id === id);
+    if (!session) {
+      notify("This session is not in the current snapshot. Refresh the fleet and try again.");
+      return;
+    }
+    setInspectedEvidence(reviewEvidence(session));
     notify("");
     setTab(initial);
     open(id);
@@ -438,6 +471,7 @@ function Workspace({ demo, input, cost }: Props) {
   }
   const budget = settings.dailyTokenBudget;
   const brief = view === "brief";
+  const focusedTool = view === "collision" || view === "decisions" || view === "overnight" || view === "reserve";
   return (
     <div className={dark ? "workspace night" : "workspace"}>
       {menu && (
@@ -477,6 +511,7 @@ function Workspace({ demo, input, cost }: Props) {
               go("board");
             }}
             onBuild={() => void generate()}
+            onRebuild={() => void generate(undefined, "rebuild")}
           />
         )}
         <div className="foot">
@@ -485,10 +520,16 @@ function Workspace({ demo, input, cost }: Props) {
               <small>Sample data · changes saved in this browser</small>
               <button
                 onClick={() => {
-                  if (confirm("Reset sandbox reviews, notes and settings?")) {
+                  if (confirm("Reset sample reviews, notes, settings, saved board, split plans, decision cards and budget plans in this browser? Private workspace data and your theme will stay unchanged.")) {
                     go("brief");
                     persist(null);
                     setQuestion("");
+                    setDay(1);
+                    setSampleSaved(false);
+                    try {
+                      ["agent-fleet-sample-board", "agent-fleet-collision-splits-v1:demo", decisionStorageKey(true), "agent-fleet-budget-plan:demo"].forEach((item) => localStorage.removeItem(item));
+                      notify("Sandbox reset to day one.");
+                    } catch { notify("Sandbox reset for this visit only. Browser storage is unavailable."); }
                   }
                 }}
               >
@@ -550,7 +591,7 @@ function Workspace({ demo, input, cost }: Props) {
             disabled={refreshing}
           >
             <i />
-            {demo ? "Sandbox" : refreshing ? "Refreshing" : "Live"}
+            {demo ? "Sandbox" : refreshing ? "Refreshing" : syncDelayed && lastSync ? "Sync delayed" : syncLabel}
             <RefreshCw />
           </button>
         </header>
@@ -572,7 +613,24 @@ function Workspace({ demo, input, cost }: Props) {
           ) : (
             <h1>{labels[view]}</h1>
           )}
-          <form
+          {brief && <ReviewHero item={triage.items[0]} pendingCount={triage.items.length}
+            onReview={() => { const item = triage.items[0]; if (item?.sessionId) inspect(item.sessionId); else go(item?.agentId ? "agents" : "spend", item?.provider); }} />}
+          {demo && brief && <section className="box" aria-label="Sample replay controls">
+            <div className="line"><strong>Sample replay: Day {day} of 2</strong>
+              <button className="outline" onClick={() => { setDay(day === 1 ? 2 : 1); go("brief"); }}>{day === 1 ? "Advance to tomorrow" : "Back to day one"}</button>
+              <button className="outline" onClick={() => go("board")}>{sampleSaved ? "Open saved sample board" : "Open sample board"}</button>
+            </div><small>These are example sessions. Real agents are not contacted.</small>
+          </section>}
+          {brief && <section className="box" aria-label="Plan the next shift">
+            <h2>Plan the next shift</h2>
+            <div className="fleet-tool-grid">
+              <button className="outline" onClick={() => go("collision")}><GitCompareArrows /> <span><strong>Collision Radar</strong><small>Check for two agents in one workspace.</small></span></button>
+              <button className="outline" onClick={() => go("overnight")}><History /> <span><strong>Overnight Replay</strong><small>Scrub recorded activity.</small></span></button>
+              <button className="outline" onClick={() => go("decisions")}><NotebookPen /> <span><strong>Decision Cards</strong><small>Keep the reasons behind your choices.</small></span></button>
+              <button className="outline" onClick={() => go("reserve")}><Gauge /> <span><strong>Budget Reserve</strong><small>Set tokens aside for the next pass.</small></span></button>
+            </div>
+          </section>}
+          {!focusedTool && <form
             className="ask"
             onSubmit={(e) => {
               e.preventDefault();
@@ -589,17 +647,17 @@ function Workspace({ demo, input, cost }: Props) {
               placeholder={
                 demo
                   ? "Ask about sessions, spend or reviews…"
-                  : "Ask your fleet or describe a board to build…"
+                  : "Ask your fleet or describe a board to save…"
               }
             />
             <kbd>/</kbd>
             <button
-              aria-label="Submit question"
+              aria-label={!demo && question.trim() && !routeQuestion(question) && !handoffRequest(question) ? "Build and save a board" : "Submit question"}
               disabled={!question.trim() || building}
             >
               <ArrowUp />
             </button>
-          </form>
+          </form>}
           {brief && (
             <div className="quick">
               {suggestions.map((q) => (
@@ -611,7 +669,7 @@ function Workspace({ demo, input, cost }: Props) {
           )}
           {building && (
             <div className="line notice" role="status">
-              Building your live board…
+              Building and saving your live board…
               <button
                 onClick={() => {
                   request.current++;
@@ -644,7 +702,7 @@ function Workspace({ demo, input, cost }: Props) {
                   to: "spend",
                 },
                 {
-                  title: "Agents running",
+                  title: "Recently synced agents",
                   value: agents.filter((a) => a.status === "running").length,
                   Icon: Activity,
                   to: "agents",
@@ -662,8 +720,8 @@ function Workspace({ demo, input, cost }: Props) {
                   Icon: Clock3,
                   to: cost === null ? "sessions" : "spend",
                 },
-              ].map(({ title, value, Icon, to }) => (
-                <button key={title} onClick={() => go(to as View)}>
+              ].map(({ title, value, Icon, to }, i) => (
+                <button key={title} onClick={() => go(to as View, undefined, i === 1 ? "today-tokens" : i === 2 ? "recently-synced" : i === 3 ? (cost === null ? "24h" : "today-cost") : undefined)}>
                   <span>
                     <Icon />
                     {title}
@@ -731,7 +789,7 @@ function Workspace({ demo, input, cost }: Props) {
                 Across {sessions.length} recent sessions · select a provider to
                 explore
               </small>
-              {totals.map((t) => (
+              {totals.filter((t) => scope !== "recently-synced" || agents.some((a) => a.provider === t.provider && a.status === "running")).map((t) => (
                 <button
                   className="agent-row"
                   key={t.provider}
@@ -742,7 +800,7 @@ function Workspace({ demo, input, cost }: Props) {
                     <small>
                       {agents
                         .filter((a) => a.provider === t.provider)
-                        .map((a) => a.status)
+                        .map((a) => a.status === "running" ? "Synced recently" : a.status === "idle" ? "Sync delayed" : "No recent sync")
                         .join(", ")}
                     </small>
                   </strong>
@@ -755,7 +813,15 @@ function Workspace({ demo, input, cost }: Props) {
               ))}
             </section>
           )}
-          {(view === "sessions" || view === "spend") && (
+          {view === "spend" && (scope === "today-tokens" || scope === "today-cost") && (
+            <section className="box">
+              <h2>{scope === "today-cost" ? "Estimated cost today" : "Tokens today"}</h2>
+              <p className="line"><strong>{scope === "today-cost" ? formatUsd(cost) : fmt(todayTokens)}</strong><button className="outline" onClick={() => go("spend")}>Explore session totals</button></p>
+              {dailyUsage?.map((row) => <div className="line" key={row.provider}><span>{name(row.provider)}</span><strong>{scope === "today-cost" ? formatUsd(row.costUsd) : fmt(row.tokens)}</strong></div>)}
+              <small>Daily usage cannot be assigned exactly to individual sessions. Session totals are separate.</small>
+            </section>
+          )}
+          {(view === "sessions" || (view === "spend" && !scope)) && (
             <>
               {view === "spend" && (
                 <div className="columns">
@@ -785,7 +851,7 @@ function Workspace({ demo, input, cost }: Props) {
                       ? "Most tokens first"
                       : handoffMode
                         ? "Choose a session to hand off"
-                        : "Recent activity"}
+                        : scope === "24h" ? "Sessions started in the last 24 hours" : "Recent activity"}
                   </h2>
                   <select
                     aria-label="Filter by agent"
@@ -829,11 +895,9 @@ function Workspace({ demo, input, cost }: Props) {
                     <span className="subject">
                       <strong>{s.title}</strong>
                       <small>
-                        {name(s.provider)} · {s.status} · {s.startedLabel}
+                        {name(s.provider)} · {s.status === "running" ? "Recent activity" : s.status === "idle" ? "Quiet" : "No recent activity"} · {s.startedLabel}
                         {states[s.id]?.pinned ? " · Pinned" : ""}
-                        {reviewStates[s.id]?.reviewedAt &&
-                        (!s.lastActivityAt ||
-                          reviewStates[s.id].reviewedAt! >= s.lastActivityAt)
+                        {isSessionReviewed(s, reviewStates[s.id])
                           ? " · Reviewed"
                           : ""}
                         {Date.parse(states[s.id]?.snoozedUntil ?? "") > now
@@ -853,6 +917,11 @@ function Workspace({ demo, input, cost }: Props) {
               </section>
             </>
           )}
+          {view === "collision" && <CollisionRadar sessions={sessions} demo={demo} now={now} />}
+          {view === "decisions" && <DecisionCards key={decisionSession?.id ?? "all"} sessions={sessions} selectedSession={decisionSession} demo={demo} />}
+          {view === "overnight" && <OvernightReplay sessions={sessions} demo={demo} now={now} onInspect={inspect} />}
+          {view === "reserve" && <BudgetReserve todayTokens={demo || dailyUsage?.length ? todayTokens : null} dailyBudget={budget} demo={demo} busy={busy}
+            onSaveBudget={(limit) => { const patch = { dailyTokenBudget: limit }; void save(() => updateSettingsAction(patch), { settings: { ...settings, ...patch }, states }, "Monitoring limit saved. Agents will not be stopped."); }} />}
           {view === "settings" && (
             <form
               key={String(draft)}
@@ -913,12 +982,18 @@ function Workspace({ demo, input, cost }: Props) {
               </button>
             </form>
           )}
+          {view === "board" && demo && <>
+            <div className="line"><span>Sample replay: Day {day} of 2</span>
+              <button className="outline" onClick={() => setDay(day === 1 ? 2 : 1)}>{day === 1 ? "Advance to tomorrow" : "Back to day one"}</button>
+              <button className="outline" onClick={() => { try { localStorage.setItem("agent-fleet-sample-board", sampleSaved ? "" : "saved"); setSampleSaved(!sampleSaved); notify(sampleSaved ? "Board removed from saved views." : "Sample board saved in this browser."); } catch { notify("Could not save the sample board in this browser."); } }}>{sampleSaved ? "Unsave sample board" : "Save sample board"}</button>
+            </div><DemoReplayBoard sessions={sessions} day={day} onOpenSession={inspect} />
+          </>}
           {view === "board" && !demo && (
             <FleetActionProvider
               mode="live"
               filter={filter}
               onAsk={ask}
-              onShowInBoard={filterBy}
+              onShowInBoard={({ provider, search }) => go("sessions", provider, undefined, search)}
               onRefresh={refresh}
               onOpenSession={inspect}
               onError={notify}
@@ -939,6 +1014,9 @@ function Workspace({ demo, input, cost }: Props) {
               change={(patch) => change(selected.id, patch)}
               busy={busy}
               error={message}
+              openDecisionCards={selected.cwd ? () => { go("decisions"); setDecisionSession(selected); } : undefined}
+              changedSinceOpen={!!inspectedEvidence && !matchesReviewEvidence(inspectedEvidence, reviewEvidence(selected))}
+              inspectLatest={() => { setInspectedEvidence(reviewEvidence(selected)); notify(""); bump((n) => n + 1); }}
             />
           )}
         </div>

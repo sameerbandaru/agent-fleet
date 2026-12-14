@@ -1,0 +1,25 @@
+.card { border: 1px solid var(--line); background: var(--paper); border-radius: 18px; padding: clamp(16px, 3vw, 28px); display: grid; gap: 18px; min-width: 0; }
+.header { display: flex; align-items: start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.header h2 { margin: 3px 0 6px; font-size: clamp(22px, 4vw, 32px); letter-spacing: -.03em; }
+.eyebrow { color: var(--accent); font-size: .72rem; letter-spacing: .11em; font-weight: 750; margin: 0; }
+.muted, .empty { color: var(--muted); margin: 0; font-size: .875rem; }
+.count { background: var(--tint); border: 1px solid var(--line); border-radius: 99px; padding: 6px 10px; font-size: .75rem; }
+.track { height: 50px; position: relative; margin-inline: 24px; }
+.rail { position: absolute; inset: 14px 0 auto; height: 2px; background: var(--line); }
+.dot, .selected { position: absolute; top: 15px; width: 8px; height: 8px; border-radius: 999px; background: var(--accent); transform: translate(-50%, -50%); }
+.selected { width: 14px; height: 14px; outline: 2px solid var(--paper); z-index: 1; }
+.track small { position: absolute; top: 27px; transform: translateX(-50%); color: var(--muted); font-size: .68rem; white-space: nowrap; }
+.scrubber { display: grid; gap: 8px; }
+.scrubber label { font-weight: 650; font-size: .875rem; }
+.scrubber input { accent-color: var(--accent); width: 100%; margin: 0; min-height: 28px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.card button { background: var(--tint); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); padding: 7px 10px; min-height: 44px; cursor: pointer; }
+.card button:disabled { opacity: .6; cursor: default; }
+.card button:focus-visible, .card input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.comparison { background: var(--tint); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.comparison p { width: 100%; margin: 0; overflow-wrap: anywhere; }
+.comparison b { display: inline; margin-right: .4em; }
+.events { display: grid; gap: 5px; padding: 0; margin: 0; list-style: none; }
+.events li { padding-top: 8px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.events b { display: block; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .track small:nth-last-child(2), .track small:nth-last-child(4) { display: none; } }

@@ -7,14 +7,18 @@ import { openui, userId } from "./openui";
  * otherwise create one. This keeps the saved board fresh when the prompt or
  * component library changes.
  */
-export async function createOrEditMorningBrief(): Promise<{ id: string; response: string }> {
+export const MORNING_BRIEF_TITLE = "Morning Brief";
+
+export async function createOrEditMorningBrief(mode: "create" | "rebuild" = "rebuild"): Promise<{ id: string; response: string }> {
   const existing = await openui.artifacts.list({
     userId,
     kind: "dashboard",
-    name: "Morning Brief",
+    name: MORNING_BRIEF_TITLE,
     limit: 10,
   });
-  const current = existing.data.find((artifact) => artifact.name === "Morning Brief");
+  const current = existing.data.find((artifact) => artifact.name === MORNING_BRIEF_TITLE);
+
+  if (current && mode === "create") return { id: current.id, response: "" };
 
   if (current) {
     const response = await dashboards.edit(
@@ -26,17 +30,17 @@ export async function createOrEditMorningBrief(): Promise<{ id: string; response
   }
 
   const response = await dashboards.create(
-    { title: "Morning Brief", prompt: MORNING_BRIEF_PROMPT },
+    { title: MORNING_BRIEF_TITLE, prompt: MORNING_BRIEF_PROMPT },
     dashboardContext,
     { signal: AbortSignal.timeout(300_000) },
   );
   const list = await openui.artifacts.list({
     userId,
     kind: "dashboard",
-    name: "Morning Brief",
+    name: MORNING_BRIEF_TITLE,
     limit: 10,
   });
-  const artifact = list.data.find((item) => item.name === "Morning Brief") ?? list.data[0];
+  const artifact = list.data.find((item) => item.name === MORNING_BRIEF_TITLE);
   if (!artifact) throw new Error("Dashboard was created but could not be found.");
   return { id: artifact.id, response };
 }

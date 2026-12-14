@@ -9,6 +9,7 @@ import {
   type Destination,
 } from "@/lib/session-insights";
 import type { FleetSession, TriageState } from "@/lib/fleet-data";
+import { matchesReviewEvidence, reviewEvidence } from "@/lib/review-evidence";
 import { formatUsd } from "@/lib/format";
 import { price } from "@/lib/workspace";
 import type { TriageItem } from "@/lib/triage-rules";
@@ -24,6 +25,9 @@ export function SessionDialog({
   change,
   busy,
   error,
+  changedSinceOpen,
+  inspectLatest,
+  openDecisionCards,
 }: {
   s: FleetSession;
   sessions: FleetSession[];
@@ -35,6 +39,9 @@ export function SessionDialog({
   change: (patch: Partial<TriageState>) => void;
   busy: boolean;
   error: string;
+  changedSinceOpen?: boolean;
+  inspectLatest?: () => void;
+  openDecisionCards?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [note, setNote] = useState(state?.note ?? "");
@@ -55,6 +62,11 @@ export function SessionDialog({
   const [includeTips, setIncludeTips] = useState(true);
   const [copied, setCopied] = useState("");
   const [failed, setFailed] = useState(false);
+  const previous = state?.reviewedEvidence;
+  const changedSinceReview = previous && !matchesReviewEvidence(previous, reviewEvidence(s));
+  const number = (value: number) => value.toLocaleString();
+  const dirty = note !== (state?.note ?? "");
+  function requestClose() { if (!busy && (!dirty || window.confirm("Close without saving your note?"))) close(); }
   function navigate(next: SessionTab) {
     setTab(next);
     ref.current?.scrollTo(0, 0);
@@ -75,9 +87,9 @@ export function SessionDialog({
       ref={ref}
       className="session-dialog"
       aria-label="Session details"
-      onCancel={close}
+      onCancel={(event) => { event.preventDefault(); requestClose(); }}
       onClick={(e) => {
-        if (e.target === ref.current) close();
+        if (e.target === ref.current) requestClose();
       }}
     >
       <div>
@@ -85,11 +97,24 @@ export function SessionDialog({
           <span>
             {s.provider} · {s.status}
           </span>
-          <button aria-label="Close details" onClick={close}>
+          <button aria-label="Close details" onClick={requestClose}>
             <X />
           </button>
         </div>
         <h2>{s.title}</h2>
+        {changedSinceOpen && <div className="notice" role="status"><p>New activity arrived after you opened this session. Your note is still here.</p><button className="outline" onClick={inspectLatest}>Review this update</button></div>}
+        {changedSinceReview && <section className="box" aria-label="Since your review">
+          <h3>Since your review</h3>
+          <p>Showing recorded changes across the two snapshots.</p>
+          <ul>
+            {(previous.tokensIn !== s.tokensIn || previous.tokensOut !== s.tokensOut) && <li>Tokens: {number(previous.tokensIn + previous.tokensOut)} to {number(s.tokensIn + s.tokensOut)}</li>}
+            {previous.toolCalls !== s.toolCalls && <li>Tool calls: {number(previous.toolCalls)} to {number(s.toolCalls)}</li>}
+            {previous.model !== s.model && <li>Model: {previous.model ?? "Unknown"} to {s.model ?? "Unknown"}</li>}
+            {previous.title !== s.title && <li>Previous title: {previous.title}</li>}
+            {previous.lastActivityAt !== s.lastActivityAt && <li>Activity: {previous.lastActivityAt ? new Date(previous.lastActivityAt).toLocaleString() : "Unknown"} to {s.lastActivityAt ? new Date(s.lastActivityAt).toLocaleString() : "Unknown"}</li>}
+          </ul>
+        </section>}
+        <p>Latest recorded activity: {s.lastActivityAt ? new Date(s.lastActivityAt).toLocaleString() : "Unknown"}. Revision and check results are not collected.</p>
         <p>
           {s.model} · {s.startedLabel}
         </p>
@@ -245,15 +270,17 @@ export function SessionDialog({
             </label>
             <fieldset disabled={busy}>
               <button onClick={() => change({ note })}>Save note</button>
+              {openDecisionCards && <button disabled={dirty} onClick={openDecisionCards}>Open workspace decisions</button>}
               <button onClick={() => navigate("Handoff")}>
                 Prepare handoff <ArrowRight />
               </button>
               <div className="tools">
-                <button onClick={() => change({ pinned: !state?.pinned })}>
+                <button disabled={dirty} onClick={() => change({ pinned: !state?.pinned })}>
                   <Pin />
                   {state?.pinned ? "Unpin" : "Pin"}
                 </button>
                 <button
+                  disabled={dirty}
                   onClick={() =>
                     change({
                       snoozedUntil: new Date(
@@ -267,12 +294,13 @@ export function SessionDialog({
                 </button>
                 <button
                   className="primary"
+                  disabled={changedSinceOpen}
                   onClick={() =>
-                    change({ reviewedAt: new Date().toISOString() })
+                    !changedSinceOpen && change({ note, reviewedAt: new Date().toISOString() })
                   }
                 >
                   <Check />
-                  Mark reviewed
+                  Save and mark reviewed
                 </button>
               </div>
             </fieldset>

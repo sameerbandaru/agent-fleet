@@ -231,29 +231,23 @@ const TokenChart = defineComponent({
     return (
       <div style={PANEL}>
         <div style={TITLE}>{props.title ?? "Token usage"}</div>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-end",
-            gap: 3,
-            height: 130,
-            marginTop: 12,
-          }}
-        >
-          {buckets.map((b, i) => (
-            <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-              <div
-                style={{
-                  width: "100%",
-                  height: `${Math.max(3, (b.tokens / max) * 100)}%`,
-                  background: "#4f8ff7",
-                  borderRadius: "3px 3px 0 0",
-                }}
-              />
-              <div style={{ ...MUTED, fontSize: 9 }}>{b.label}</div>
-            </div>
-          ))}
-        </div>
+        {buckets.length === 0 ? (
+          <p style={MUTED}>No token usage to show.</p>
+        ) : (
+          <dl style={{ display: "grid", gap: 12, margin: "12px 0 0", maxHeight: 360, overflowY: "auto" }}>
+            {buckets.map((bucket, index) => (
+              <div key={`${bucket.label}-${index}`} style={{ display: "grid", gap: 4 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "2px 8px" }}>
+                  <dt style={{ ...MUTED, fontSize: 12, overflowWrap: "anywhere" }}>{bucket.label}</dt>
+                  <dd style={{ color: TITLE.color, margin: 0, fontSize: 12 }}>{bucket.tokens.toLocaleString()} tokens</dd>
+                </div>
+                <div aria-hidden="true" style={{ height: 8, borderRadius: 4, overflow: "hidden", background: "var(--fleet-border, #d9e2ef)" }}>
+                  <div style={{ width: `${Math.max(0, (bucket.tokens / max) * 100)}%`, height: 8, borderRadius: 4, background: "#4f8ff7" }} />
+                </div>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
     );
   },

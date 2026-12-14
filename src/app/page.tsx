@@ -29,12 +29,14 @@ export default async function HomePage({
       previousDaysMedian,
       medianSessionTokens,
       todayCostUsd,
+      dailyUsage,
     } = ctx;
     return (
       <CommandCenter
         key="live"
         demo={false}
         cost={todayCostUsd}
+        dailyUsage={dailyUsage}
         input={{
           now: Date.parse(fleet.generatedAt),
           sessions: fleet.sessions.map((s) => ({
@@ -65,6 +67,7 @@ export default async function HomePage({
     <CommandCenter
       key="demo"
       demo
+      liveUnavailable={!demo && isLiveConfigured()}
       cost={null}
       input={{
         now,

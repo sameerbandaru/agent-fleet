@@ -2,8 +2,9 @@ import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
 import { getFleetSettings, supabaseConfig, type FleetSettings } from "./fleet-data";
+import type { ReviewEvidence } from "./review-evidence";
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult = { ok: true } | { ok: false; error: string; stale?: true };
 
 function client() {
   const cfg = supabaseConfig();
@@ -31,8 +32,27 @@ async function upsertTriage(
   return { ok: true };
 }
 
-export async function markReviewed(sessionId: string): Promise<ActionResult> {
-  return upsertTriage(sessionId, { reviewed_at: new Date().toISOString() });
+export async function markReviewed(
+  sessionId: string,
+  evidence: ReviewEvidence,
+  note?: string,
+): Promise<ActionResult> {
+  const c = client();
+  if (!c) return { ok: false, error: "Demo mode: changes are disabled." };
+  const { data, error } = await c.supabase.rpc("review_fleet_session", {
+    p_user_id: c.cfg.userId,
+    p_session_id: sessionId,
+    p_evidence: evidence,
+    p_note: note ?? null,
+  });
+  if (error) {
+    console.error("[fleet] Review could not be saved:", error.code);
+    return { ok: false, error: "Could not save the review. Try again." };
+  }
+  if (data !== true) {
+    return { ok: false, stale: true, error: "This session changed or is no longer available. Refresh before reviewing." };
+  }
+  return { ok: true };
 }
 
 export async function snoozeSession(

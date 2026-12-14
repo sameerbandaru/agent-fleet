@@ -14,8 +14,9 @@ Built for [Burn The Chat](https://burnthechat.com) (Application track) with
 ## The Command Center
 
 - **Morning Brief** — a prioritized, evidence-backed queue of what needs
-  attention: unreviewed work, token outliers, spend spikes, quiet sessions,
-  offline agents, and budget thresholds.
+  attention. The first card gives you one place to start. A review saves the
+  evidence you inspected together with your note, and new evidence can put
+  the session back in the inbox.
 - **Live OpenUI boards** — every board is an OpenUI Lang program rendered by
   `LiveArtifactRenderer`. Data refreshes through `/api/interpreter` without a
   model call.
@@ -33,6 +34,19 @@ Built for [Burn The Chat](https://burnthechat.com) (Application track) with
   and quiet-session window in Budget & alerts. The Morning Brief updates its
   alerts and budget gauge.
 - **Saved views** — pin OpenUI artifacts and return tomorrow to fresh data.
+
+- **Collision Radar** compares recently observed sessions with a matching
+  workspace path so you can spot possible overlap and declare a split. It
+  does not detect file conflicts, confirm concurrent execution, or send work.
+- **Decision Cards** are decisions you write and link to a reported workspace.
+  Open them from a later session in that workspace. Nothing is extracted from
+  agent transcripts or shared with an agent automatically.
+- **Overnight Replay** lets you scrub recorded starts and latest activity,
+  compare two observations, and open the session behind a point. Reported
+  usage totals describe the whole session, not usage at the cursor.
+- **Budget Reserve** lets you compare a planned run and reserve with the
+  recorded usage and daily limit. The plan is separate from confirming a
+  daily alert limit. Alerts do not stop running agents.
 
 ## Data flow
 
@@ -100,11 +114,21 @@ npm run seed:dashboard   # create the Morning Brief OpenUI dashboard
 
 ## Demo mode
 
-Set `FLEET_DEMO_MODE=1` to run the local sandbox and disable live chat, boards,
-and storage routes. For a local walkthrough, open
-[the sandbox](http://localhost:3000/?demo=1) and select **Where did my tokens
-go? → Investigate → Prepare handoff**. Reviews, notes and budget settings stay
-in your browser until you reset the sandbox.
+Set `FLEET_DEMO_MODE=1` to run without live credentials or model calls.
+
+The sandbox has two sample snapshots. In a fresh browser profile:
+
+1. Open [the sandbox](http://localhost:3000/?demo=1), review the first flagged
+   session, then **Save and mark reviewed**. Review one other session as a control.
+2. Select **Advance to tomorrow**. The changed session returns for review;
+   the unchanged session stays reviewed. Open the returned session to compare
+   what you saw before with the new evidence.
+3. Choose **Open sample board** and **Save sample board**. Reopen it from the
+   brief to see the same OpenUI layout without a model call.
+
+Reviews, notes, alerts, and the saved sample board stay in your browser.
+The replay uses fictional data and doesn't start or control other agents.
+See the [buildathon walkthrough](docs/demo-script.md) for the new demo sequence.
 
 The `?demo=1` query parameter only switches the visible workspace; it does not
 protect live routes. For a public sandbox, set `FLEET_DEMO_MODE=1` on the
@@ -124,12 +148,14 @@ Optional:
 - `FLEET_DEMO_MODE=1` — run the local sandbox and disable live API routes
 - `DEMO_DAILY_TOKEN_BUDGET` — demo budget (defaults to 2,000,000)
 
+Existing private installations must apply the [inspected-review migration](supabase/migrations/20261214135000_review_inspected_snapshot.sql) before using the new review action. The sandbox does not need a database.
+
 ## Security notes
 
 - `THESYS_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are server-only env vars;
   never commit them or ship them to the browser.
 - Supabase RLS scopes every table to its owner. The server uses the service-role
   key only after scoping queries to `FLEET_USER_ID`.
-- Server Actions verify same-origin requests and validate input with Zod.
+- Server Actions check origin and validate input; neither check authenticates a user. The live app still assumes one private owner. Do not expose live routes or real fleet data without adding authenticated workspace access.
 - The interpreter route is read-only and time-bounded. Dashboard tools never
   receive message contents.

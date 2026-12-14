@@ -6,6 +6,7 @@ import {
   getUsageBuckets,
   relLabel,
   type FleetSession,
+  type FleetUsageBucket,
   type SessionRow,
 } from "./fleet-data";
 import { estimateCostUsd } from "./pricing";
@@ -16,6 +17,19 @@ function localDayKey(iso: string): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
     date.getDate(),
   ).padStart(2, "0")}`;
+}
+
+export function aggregateDailyUsage(buckets: FleetUsageBucket[], todayKey: string) {
+  const providers = new Map<string, { provider: string; tokens: number; costUsd: number | null }>();
+  for (const bucket of buckets) {
+    if (localDayKey(bucket.bucketStart) !== todayKey) continue;
+    const row = providers.get(bucket.provider) ?? { provider: bucket.provider, tokens: 0, costUsd: 0 };
+    row.tokens += bucket.tokensIn + bucket.tokensOut;
+    const cost = estimateCostUsd(bucket.model, bucket.tokensIn, bucket.tokensOut);
+    row.costUsd = row.costUsd === null || cost === null ? null : row.costUsd + cost;
+    providers.set(bucket.provider, row);
+  }
+  return [...providers.values()].sort((a, b) => b.tokens - a.tokens);
 }
 
 function toSessionRow(s: FleetSession): SessionRow {
@@ -56,6 +70,7 @@ export async function getTriageContext() {
   const todayTokens = dayTotals.get(todayKey) ?? 0;
   const todayCost = dayCosts.get(todayKey);
   const todayCostUsd = todayCost?.complete ? todayCost.cost : null;
+  const dailyUsage = aggregateDailyUsage(usage.buckets, todayKey);
   const previousDays = [...dayTotals.entries()]
     .filter(([day]) => day < todayKey)
     .sort(([a], [b]) => a.localeCompare(b))
@@ -68,6 +83,7 @@ export async function getTriageContext() {
     states,
     todayTokens,
     todayCostUsd,
+    dailyUsage,
     previousDaysMedian: median(previousDays),
     medianSessionTokens: median(
       fleet.sessions.slice(0, 50).map((s) => s.tokensIn + s.tokensOut),
@@ -123,7 +139,6 @@ export async function getTriageQueue(
     ? {
         since: sinceVisit,
         sessions: sinceSessions.length,
-        tokens: sinceSessions.reduce((sum, s) => sum + s.tokensIn + s.tokensOut, 0),
       }
     : null;
   const sessionById = new Map(ctx.fleet.sessions.map((s) => [s.id, s]));
@@ -147,7 +162,7 @@ export async function getTriageQueue(
       { label: "Needs attention", value: String(attention) },
       { label: "Tokens today", value: formatCompact(ctx.todayTokens) },
       {
-        label: "Agents live",
+        label: "Sources seen in 6 h",
         value: String(ctx.fleet.agents.filter((a) => a.status !== "offline").length),
       },
       ...(ctx.todayCostUsd === null
@@ -155,7 +170,7 @@ export async function getTriageQueue(
         : [{ label: "Est. spend", value: formatUsd(ctx.todayCostUsd) }]),
       {
         label: "Since last visit",
-        value: sinceLastVisit ? `${sinceLastVisit.sessions} sessions` : "—",
+        value: sinceLastVisit ? `${sinceLastVisit.sessions} sessions with activity` : "—",
       },
     ],
     counts: visibleCounts,
@@ -201,7 +216,7 @@ export async function getFleetOverview(opts: { windowHours?: number } = {}) {
     windowHours,
     summary,
     stats: [
-      { label: "Active agents", value: String(summary.agentsActive) },
+      { label: "Sources seen in 6 h", value: String(summary.agentsActive) },
       { label: "Sessions", value: String(summary.sessions) },
       { label: "Tokens in", value: formatCompact(tokensIn) },
       { label: "Tokens out", value: formatCompact(tokensOut) },
@@ -218,7 +233,7 @@ export async function getAgentBreakdown(opts: { windowHours?: number } = {}) {
   const since = Date.now() - windowHours * 3600_000;
   const agents = fleet.agents.map((a) => {
     const sessions = fleet.sessions.filter(
-      (s) => s.provider === a.provider && s.startedAt && Date.parse(s.startedAt) >= since,
+      (s) => (fleet.mode === "demo" ? s.provider === a.provider : s.agentId === a.id) && s.startedAt && Date.parse(s.startedAt) >= since,
     );
     const tokens = sessions.reduce((sum, s) => sum + s.tokensIn + s.tokensOut, 0);
     const costs = sessions.map((s) => estimateCostUsd(s.model, s.tokensIn, s.tokensOut));

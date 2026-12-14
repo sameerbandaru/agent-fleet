@@ -37,7 +37,7 @@ const dashboardPreamble =
 
 const dashboardRules = [
   "Use Query(name, args, defaults, refreshSeconds) for every data need. The query must be the entire right-hand side of its statement. Access results with member syntax such as q.items.",
-  "Always start with FleetBrief using the mode, headline, subhead, and stats returned by the data tool. Pass mode exactly as returned. When q.sinceLastVisit is present, add an InsightCallout titled \"Since your last visit\" with its session and token counts.",
+  "Always start with FleetBrief using the mode, headline, subhead, and stats returned by the data tool. Pass mode exactly as returned. When q.sinceLastVisit is present, add an InsightCallout titled \"Since your last visit\" with its count of sessions with recorded activity. Do not claim token usage since the visit.",
   "For triage boards: q = Query(\"get_triage_queue\", {}, { mode: \"demo\", headline: \"Loading\", subhead: \"\", stats: [], items: [], pinned: [], counts: {} }, 60); then render TriageQueue(q.items) and, when present, TriageQueue(q.pinned, \"Pinned\").",
   "For fleet overviews: call get_fleet_overview, render its stats in FleetBrief, its agents in AgentPulse cards, and its sessions in SessionTable.",
   "For spend boards: call get_spend_series and render SpendChart(series, \"tokens\"). Use BudgetGauge when get_budget_status returns a budget.",

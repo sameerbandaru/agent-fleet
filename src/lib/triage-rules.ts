@@ -1,4 +1,12 @@
 import type { FleetAgent, FleetSession, FleetSettings, TriageState } from "./fleet-data";
+import { matchesReviewEvidence } from "./review-evidence";
+
+export function isSessionReviewed(session: FleetSession, state?: TriageState): boolean {
+  if (!state?.reviewedAt) return false;
+  if (state.reviewedEvidence) return matchesReviewEvidence(session, state.reviewedEvidence);
+  // Older reviews did not capture evidence. Preserve their existing activity-based behavior.
+  return !session.lastActivityAt || Date.parse(state.reviewedAt) >= Date.parse(session.lastActivityAt);
+}
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 
@@ -163,9 +171,7 @@ export function buildTriage(input: TriageInput): TriageResult {
     const snoozed = state?.snoozedUntil && Date.parse(state.snoozedUntil) > input.now;
     if (snoozed) continue;
 
-    const reviewed =
-      Boolean(state?.reviewedAt) &&
-      (!s.lastActivityAt || Date.parse(state!.reviewedAt!) >= Date.parse(s.lastActivityAt));
+    const reviewed = isSessionReviewed(s, state);
     const reasons: TriageReason[] = [];
 
     if (
@@ -194,7 +200,7 @@ export function buildTriage(input: TriageInput): TriageResult {
       reasons.push({
         kind: "token_outlier",
         severity: "high",
-        title: "Unusually expensive session",
+        title: "Unusually high token use",
         detail: `${tokens.toLocaleString()} tokens, above the ${Math.round(outlierFloor).toLocaleString()} token outlier floor.`,
         evidence: [
           `${s.tokensIn.toLocaleString()} in`,
@@ -256,8 +262,8 @@ export function buildTriage(input: TriageInput): TriageResult {
     const reason: TriageReason = {
       kind: "agent_offline",
       severity: age > 24 * 3600_000 ? "high" : "medium",
-      title: `${a.name} has been offline for ${Math.floor(age / 3600_000)} h`,
-      detail: `${a.name} last checked in ${a.lastActiveLabel}.`,
+      title: `No ${a.name} sync for ${Math.floor(age / 3600_000)} h`,
+      detail: `The ${a.name} collector last synced ${a.lastActiveLabel}.`,
       evidence: [a.machineName ?? "unknown machine", a.model ?? "unknown model"],
     };
     items.push({

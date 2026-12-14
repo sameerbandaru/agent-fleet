@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod/v4";
 import { assertSameOrigin } from "@/lib/server-guard";
+import { reviewEvidenceSchema, type ReviewEvidence } from "@/lib/review-evidence";
 import { getSessionDetail } from "@/lib/triage";
 import {
   markReviewed,
@@ -16,11 +17,20 @@ import {
 const idSchema = z.string().uuid();
 const readIdSchema = z.string().min(1).max(128);
 
-export async function markReviewedAction(sessionId: string) {
+export async function markReviewedAction(
+  sessionId: string,
+  evidence: ReviewEvidence,
+  note?: string,
+) {
   await assertSameOrigin();
   const parsed = idSchema.safeParse(sessionId);
   if (!parsed.success) return { ok: false as const, error: "Invalid session id" };
-  const result = await markReviewed(parsed.data);
+  const snapshot = reviewEvidenceSchema.safeParse(evidence);
+  const reviewNote = z.string().max(2_000).optional().safeParse(note);
+  if (!snapshot.success || !reviewNote.success) {
+    return { ok: false as const, error: "Invalid review" };
+  }
+  const result = await markReviewed(parsed.data, snapshot.data, reviewNote.data);
   if (result.ok) revalidatePath("/");
   return result;
 }

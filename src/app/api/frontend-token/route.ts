@@ -1,4 +1,3 @@
-import { openui, userId } from "@/lib/openui";
 import { isDemoMode } from "@/lib/env";
 import { NextResponse } from "next/server";
 
@@ -9,6 +8,7 @@ import { NextResponse } from "next/server";
  * here — never from the request body.
  */
 async function mintToken() {
+  const { openui, userId } = await import("@/lib/openui");
   try {
     return await openui.createFrontendToken({ userId });
   } catch (error) {

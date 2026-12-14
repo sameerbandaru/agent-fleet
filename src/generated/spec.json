@@ -270,8 +270,8 @@
       "description": "A compact lifecycle timeline for a session or agent."
     },
     "ActionRow": {
-      "signature": "ActionRow(actions: {label: string, prompt?: string, sessionId?: string, variant?: \"primary\" | \"ghost\" | \"danger\"}[])",
-      "description": "A row of host-handled actions, such as asking a follow-up or opening a session."
+      "signature": "ActionRow(actions: {label: string, prompt?: string, sessionId?: string, provider?: string, variant?: \"primary\" | \"ghost\" | \"danger\"}[])",
+      "description": "Buttons that open a session by ID, open a provider’s sessions, or ask an explicit follow-up. Set exactly one target."
     }
   },
   "componentGroups": [
@@ -3246,6 +3246,9 @@
                 "sessionId": {
                   "type": "string"
                 },
+                "provider": {
+                  "type": "string"
+                },
                 "variant": {
                   "type": "string",
                   "enum": [
@@ -3266,7 +3269,7 @@
           "actions"
         ],
         "additionalProperties": false,
-        "description": "A row of host-handled actions, such as asking a follow-up or opening a session."
+        "description": "Buttons that open a session by ID, open a provider’s sessions, or ask an explicit follow-up. Set exactly one target."
       }
     },
     "functions": {

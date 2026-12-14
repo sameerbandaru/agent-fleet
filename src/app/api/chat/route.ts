@@ -1,7 +1,5 @@
-import { graph } from "@/agent";
 import { isDemoMode } from "@/lib/env";
 import { resolveRequestedModel } from "@/lib/models";
-import { openui, ownsThread } from "@/lib/openui";
 import {
   coerceMessageLikeToMessage,
   isHumanMessage,
@@ -59,6 +57,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "model is not available in this agent" }, { status: 400 });
   }
 
+  const { openui, ownsThread } = await import("@/lib/openui");
   if (!(await ownsThread(threadId, request.signal))) {
     return Response.json({ error: "Thread not found" }, { status: 404 });
   }
@@ -66,6 +65,7 @@ export async function POST(request: Request) {
     signal: request.signal,
   });
 
+  const { graph } = await import("@/agent");
   const stream = await graph.stream(
     {
       messages: [...history.map(coerceMessageLikeToMessage), question],

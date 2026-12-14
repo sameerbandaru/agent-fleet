@@ -89,7 +89,7 @@ function TriageCardView({
             <button
               type="button"
               style={{ ...buttonStyle(), opacity: demo ? 0.45 : 1 }}
-              disabled={demo}
+              disabled={demo || actions.pending}
               title={demo ? "Demo mode: changes are disabled" : undefined}
               onClick={() => actions.snoozeSession!(item.sessionId!, 60)}
             >
@@ -100,7 +100,7 @@ function TriageCardView({
             <button
               type="button"
               style={{ ...buttonStyle(), opacity: demo ? 0.45 : 1 }}
-              disabled={demo}
+              disabled={demo || actions.pending}
               title={demo ? "Demo mode: changes are disabled" : undefined}
               onClick={() => actions.pinSession!(item.sessionId!, true)}
             >

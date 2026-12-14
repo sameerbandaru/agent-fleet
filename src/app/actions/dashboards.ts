@@ -5,6 +5,7 @@ import { createMorningBrief } from "@/lib/dashboard-service";
 import { isDemoMode } from "@/lib/env";
 import { assertSameOrigin } from "@/lib/server-guard";
 import { dashboards, dashboardContext } from "@/lib/dashboards";
+import { MORNING_BRIEF_TITLE } from "@/lib/morning-brief";
 
 export async function generateBoardAction(question: string) {
   await assertSameOrigin();
@@ -16,9 +17,10 @@ export async function generateBoardAction(question: string) {
       ok: false as const,
       error: "Enter a question of up to 500 characters.",
     };
+  const title = question.trim().slice(0, 70);
   try {
     const response = await dashboards.create(
-      { title: question.slice(0, 70), prompt: question },
+      { title: title.toLowerCase() === MORNING_BRIEF_TITLE.toLowerCase() ? "Custom Morning Brief" : title, prompt: question },
       dashboardContext,
       { signal: AbortSignal.timeout(300_000) },
     );
@@ -32,13 +34,16 @@ export async function generateBoardAction(question: string) {
   }
 }
 
-export async function createMorningBriefAction() {
+export async function createMorningBriefAction(mode: "create" | "rebuild" = "create") {
   await assertSameOrigin();
   if (isDemoMode()) {
     return { ok: false as const, error: "Live boards are disabled in demo mode." };
   }
+  if (mode !== "create" && mode !== "rebuild") {
+    return { ok: false as const, error: "Choose Create or Rebuild." };
+  }
   try {
-    const { id } = await createMorningBrief();
+    const { id } = await createMorningBrief(mode);
     revalidatePath("/");
     return { ok: true as const, id };
   } catch (error) {

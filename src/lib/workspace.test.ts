@@ -20,3 +20,10 @@ test("sandbox routes common requests without guessing unrelated screens", () => 
   assert.equal(routeQuestion("Recent Claude Code sessions")?.view, "sessions");
   assert.equal(routeQuestion("Understand my project"), null);
 });
+
+test("new fleet tools have focused destinations", () => {
+  assert.equal(routeQuestion("Find a workspace overlap")?.view, "collision");
+  assert.equal(routeQuestion("Show saved decisions")?.view, "decisions");
+  assert.equal(routeQuestion("Open overnight replay")?.view, "overnight");
+  assert.equal(routeQuestion("Plan a token budget reserve")?.view, "reserve");
+});

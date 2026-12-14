@@ -1,5 +1,4 @@
 import type { InterpreterRequest } from "@openuidev/server";
-import { dashboardContext, dashboards } from "@/lib/dashboards";
 import { isDemoMode } from "@/lib/env";
 
 export const runtime = "nodejs";
@@ -21,6 +20,7 @@ export async function POST(request: Request) {
     return Response.json({ error: { message: "name is required" } }, { status: 400 });
   }
   try {
+    const { dashboardContext, dashboards } = await import("@/lib/dashboards");
     const result = await dashboards.interpreter.execute(body, dashboardContext, {
       signal: request.signal,
       timeoutMs: 60_000,
