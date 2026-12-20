@@ -67,7 +67,7 @@ export default async function HomePage({
   return (
     <CommandCenter
       key="demo"
-      shipCheckReplay={demo && await hasShipCheckEvidence()}
+      shipCheckReplay={await hasShipCheckEvidence()}
       demo
       liveUnavailable={!demo && isLiveConfigured()}
       cost={null}

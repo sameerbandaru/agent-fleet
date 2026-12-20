@@ -74,6 +74,12 @@ page. See [capture proof and replay setup](docs/ship-check-spike.md).
 | Sample replay board | 4 statements, viewable in the app | `Col`, `Title`, `TokenChart`, `SessionTable` |
 | Fleet chat answers | generated per answer | `FleetSummary`, `AgentCard`, `SessionCard`, `FleetAlert`, `TokenChart`, `TriageQueue`, `SessionTable`, `SpendChart`, … |
 | Saved boards | model-authored programs, refreshed via `Query` | `LiveArtifactRenderer` over the same library |
+- **Why Monid for this check.** The saved requirement is visual ("show the
+  cancellation terms *before* checkout"). Both captures return the same refund
+  sentence in extracted Markdown, so text alone cannot tell the approved page
+  from the candidate — only the rendered placement can. Monid returned the
+  screenshot, HTML and Markdown for each URL at $0.002 per capture, and the app
+  binds the review to that exact hash-checked pair.
 - **Honest limits.** The evidence screen draws one fixed snapshot pair (the
   program takes no model-generated content); the replay makes no provider
   request; **Copy fix request** copies text and sends nothing; no release is
