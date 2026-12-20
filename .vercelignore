@@ -1,0 +1,10 @@
+# Local secrets and caches are never uploaded to a deployment.
+.env
+.env.*
+!.env.example
+.next
+node_modules
+.data
+.vercel
+tsconfig.tsbuildinfo
+supabase/.temp

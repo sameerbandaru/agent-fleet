@@ -859,3 +859,8 @@
   .workspace .collision-actions button,
   .workspace .collision-decisions button { flex: 1 1 auto; }
 }
+
+.openui-program { margin-top: 1rem; max-width: 44rem; }
+.openui-program summary { cursor: pointer; font-size: .875rem; font-weight: 600; }
+.openui-program pre { margin: .5rem 0; padding: .75rem; overflow-x: auto; border: 1px solid var(--line, #d9e2ef); border-radius: .5rem; background: #f7f8fb; font-size: .75rem; line-height: 1.55; white-space: pre; }
+.openui-program small { display: block; color: #5b6475; }

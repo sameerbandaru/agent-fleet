@@ -8,6 +8,7 @@
     "predev": "npm run generate",
     "dev": "next dev",
     "demo": "node scripts/demo.mjs",
+    "monid": "node scripts/monid-capture.mjs",
     "build": "next build",
     "start": "next start",
     "deploy": "openui deploy",

@@ -20,6 +20,17 @@ Open .data/ship-check-local/results.json and compare the full-page PNGs with the
 If the test passes, open a single comparison from Morning Brief or its Decision Card. Bind approval to the decision revision and exact capture pair. Recheck on edits. Do not let model-generated output trigger paid calls. Copying a fix request should not send it anywhere.
 
 
+## Operator client
+
+[`scripts/monid-capture.mjs`](../scripts/monid-capture.mjs) is the operator-run
+Monid API client (`npm run monid -- ...`). It wraps `POST /v1/discover`,
+`POST /v1/inspect`, `POST /v1/run`, `GET /v1/runs/:runId` and `GET /v1/runs`.
+`capture` inspects the endpoint first, refuses an unpriced endpoint or a price
+above `--max-usd`, requires `--yes` before spending, polls async runs to a
+terminal status, checks `providerResponse.httpStatus`, never retries a paid run
+automatically, and writes raw results only under `.data/monid-captures/`. It is
+never called by the app and is not needed for the credential-free replay.
+
 ## Verified local replay
 
 The two approved Monid runs cost $0.002 each ($0.004 reported total). Both returned usable 1920 x 1080 PNG, HTML and Markdown. The same refund sentence appears above Confirm booking in the approved capture and in the footer below it in the candidate. There is no live capture of the corrected fixture. The local replay does not make additional provider requests.

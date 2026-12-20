@@ -15,12 +15,18 @@ export function DemoReplayBoard({
   day: ReplayDay;
   onOpenSession: (id: string) => void;
 }) {
+  const program = demoReplayBoard(sessions, day);
   return (
     <section aria-label="Sample token board" className="fleet-canvas">
-      <p>Sample OpenUI board. The same layout shows the selected replay day’s data.</p>
+      <p>Sample OpenUI board. The same layout shows the selected replay day&apos;s data.</p>
       <FleetActionContext.Provider value={{ mode: "demo", openSession: onOpenSession }}>
-        <Renderer response={demoReplayBoard(sessions, day)} library={library} />
+        <Renderer response={program} library={library} />
       </FleetActionContext.Provider>
+      <details className="openui-program">
+        <summary>OpenUI program · {program.split("\n").length} statements</summary>
+        <pre>{program}</pre>
+        <small>Rendered live by @openuidev/react-lang from this OpenUI Lang program.</small>
+      </details>
     </section>
   );
 }

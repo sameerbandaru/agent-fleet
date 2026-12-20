@@ -14,7 +14,10 @@ Built for [Burn The Chat](https://burnthechat.com) (Application track,
 
 ## Try it for judges
 
-Requires Node.js 22 or newer. No provider key, database or Monid credits needed:
+**Live demo:** [https://agent-fleet-ecru.vercel.app/?demo=1](https://agent-fleet-ecru.vercel.app/?demo=1)
+— no install, provider key, database or Monid credits needed. Choose **Check preview** in Morning Brief.
+
+Or run the same credential-free demo locally (Node.js 22 or newer):
 
 ```bash
 npm ci
@@ -22,6 +25,8 @@ npm run demo
 ```
 
 Open http://127.0.0.1:3000/?demo=1 and choose **Check preview** in Morning Brief.
+The deployed demo runs with `FLEET_DEMO_MODE=1` and `FLEET_SHIP_CHECK_REPLAY=1`,
+so live API routes are disabled and only the recorded evidence pair is served.
 
 1. **Morning Brief** — the sample decision is "Show cancellation terms before checkout." Choose **Check preview**.
 2. **Compare** — choose **Show approved**, drag the slider, then choose **Show candidate**. The same refund sentence sits above Confirm booking in the reference and in the footer below it in the candidate.
@@ -31,23 +36,46 @@ This replays two saved Monid captures of synthetic pages (recorded cost:
 $0.004 total). It does not call Monid, approve a release or check a corrected
 page. See [capture proof and replay setup](docs/ship-check-spike.md).
 
+| Morning Brief | Check before shipping |
+| --- | --- |
+| ![Morning Brief with the sample decision](demo/screenshots/morning-brief.png) | ![The OpenUI comparison screen with two saved Monid captures](demo/screenshots/ship-check-open.png) |
+
 ## How OpenUI and Monid do the work
 
 - **Monid captured both pages** through its API on Dec 15, 2026: USD $0.002 per
   capture, $0.004 total, each returning a 1920 x 1080 PNG, HTML and Markdown.
   The two 560 x 560 crops are bundled under
   [`demo/ship-check/evidence/`](demo/ship-check/evidence/README.md), checked by
-  SHA-256, and served only as that exact recorded pair.
-- **The comparison is an OpenUI screen.** `ShippingEvidence` is defined with
-  `defineComponent` and rendered by `Renderer` from an OpenUI Lang program
-  (`root = ShippingEvidence("cedar-bay-55ef13b997db-3d2ed758911b")`) in
-  `src/components/command-center/ship-check-replay.tsx`. The rest of the
-  workspace is OpenUI too: saved boards are OpenUI Lang programs rendered by
-  `LiveArtifactRenderer`, and the model creates or edits them with
-  `create_dashboard` / `edit_dashboard`.
-- **Honest limits.** The evidence card is a fixed snapshot pair (`pairId`
-  only); the replay makes no provider request; **Copy fix request** copies
-  text and sends nothing; no release is approved.
+  SHA-256, and served only as that exact recorded pair. The operator-run client
+  that talks to Monid is [`scripts/monid-capture.mjs`](scripts/monid-capture.mjs)
+  (`npm run monid -- discover|inspect|list|get|capture`); it is never called by the
+  app and refuses unpriced runs or runs above its USD cap.
+- **Check before shipping is an OpenUI screen, not a wrapped modal.** It is a
+  7-statement OpenUI Lang program built in
+  [`src/lib/ship-check-program.ts`](src/lib/ship-check-program.ts) from the base
+  `Col` and `Text` primitives plus five registered components
+  (`ShipCheckFinding`, `ShipCheckCompare`, `ShipCheckFacts`, `ShipCheckCopy`,
+  `ShipCheckReview`), rendered by `Renderer` in
+  [`ship-check-replay.tsx`](src/components/command-center/ship-check-replay.tsx).
+  Open **OpenUI program** under the comparison to see the exact program that
+  drew the screen; the leaf components own only the slider, copy and local
+  review state.
+- **The rest of the workspace is OpenUI too.** Saved boards are OpenUI Lang
+  programs rendered by `LiveArtifactRenderer`; the model creates or edits them
+  with `create_dashboard` / `edit_dashboard`; the fleet chat renders
+  `FleetSummary`, `AgentCard`, `SessionCard`, `FleetAlert`, `TokenChart`,
+  `TriageQueue`, `SessionTable`, `SpendChart` and the other library components.
+
+| Surface | OpenUI Lang | Components |
+| --- | --- | --- |
+| Check before shipping | 7 statements, viewable in the app | `Col`, `Text`, `ShipCheckFinding`, `ShipCheckCompare`, `ShipCheckFacts`, `ShipCheckCopy`, `ShipCheckReview` |
+| Sample replay board | 4 statements, viewable in the app | `Col`, `Title`, `TokenChart`, `SessionTable` |
+| Fleet chat answers | generated per answer | `FleetSummary`, `AgentCard`, `SessionCard`, `FleetAlert`, `TokenChart`, `TriageQueue`, `SessionTable`, `SpendChart`, … |
+| Saved boards | model-authored programs, refreshed via `Query` | `LiveArtifactRenderer` over the same library |
+- **Honest limits.** The evidence screen draws one fixed snapshot pair (the
+  program takes no model-generated content); the replay makes no provider
+  request; **Copy fix request** copies text and sends nothing; no release is
+  approved.
 
 ## The Command Center
 
@@ -143,6 +171,7 @@ fictional fleet. To go live:
 
 ```bash
 npm run demo             # credential-free judge demo (FLEET_DEMO_MODE + Monid replay)
+npm run monid -- discover "web scrape screenshot markdown"   # operator-only Monid API client
 npm run dev              # Next.js dev server
 npm test                 # triage, pricing, and data-tool tests
 npm run typecheck        # TypeScript
@@ -150,6 +179,24 @@ npm run lint             # ESLint
 npm run build            # production build
 npm run seed:dashboard   # create the Morning Brief OpenUI dashboard
 ```
+
+## Re-capturing evidence with Monid (optional, spends money)
+
+The bundled demo never needs this. If you want to make a new capture pair, put
+`MONID_API_KEY` in the ignored `.env.local` and use the operator-run client:
+
+```bash
+npm run monid -- discover "context.dev web scrape screenshot markdown"
+npm run monid -- inspect <provider> <endpoint>
+npm run monid -- capture <provider> <endpoint> --input-file capture-input.json --label approved --max-usd 0.01
+# prints the listed price and exits without spending; re-run with --yes to pay and execute
+```
+
+The client refuses endpoints without a listed USD price, refuses runs above
+`--max-usd`, never retries a paid run automatically, polls async runs to a
+terminal status, checks the provider HTTP status, and writes raw results only
+under the ignored `.data/monid-captures/` folder. Do not publish raw receipts
+or keys; the app's replay stays bound to the exact recorded pair.
 
 ## Demo mode
 
