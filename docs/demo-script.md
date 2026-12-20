@@ -1,5 +1,10 @@
 # Agent Fleet: buildathon walkthrough
 
+> **Entry demo:** the submitted 59-second video is
+> [`demo/Agent-Fleet-Check-Before-Shipping.mp4`](../demo/Agent-Fleet-Check-Before-Shipping.mp4),
+> focused on **Check before shipping** and the two Monid captures. This page is
+> the longer optional walkthrough of the rest of the workspace.
+
 **Opening line:** “I left three coding agents working last night. What changed, and what needs me first?”
 
 Use an isolated install with `FLEET_DEMO_MODE=1` and no live credentials. Open the sandbox at `/?demo=1` in a fresh browser profile. The walkthrough is fictional sample data, not a replay of a real coding run.

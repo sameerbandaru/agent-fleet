@@ -1,0 +1,48 @@
+1
+00:00:00,000 --> 00:00:05,000
+When you leave several agents running overnight, where do you start?
+
+2
+00:00:05,000 --> 00:00:10,000
+In this sample project, guests need to see cancellation terms before they book.
+
+3
+00:00:10,000 --> 00:00:15,000
+Check preview opens a comparison right in the brief.
+
+4
+00:00:15,000 --> 00:00:20,000
+On the approved checkout, the refund deadline sits above Confirm booking.
+
+5
+00:00:20,000 --> 00:00:23,000
+Slide between the two saved Monid captures.
+
+6
+00:00:23,000 --> 00:00:28,000
+The new page puts the terms in the footer, below the button.
+
+7
+00:00:28,000 --> 00:00:33,000
+A search for the words alone would miss the problem.
+
+8
+00:00:33,000 --> 00:00:39,000
+These are real Monid captures of sample pages. Replaying them costs nothing.
+
+9
+00:00:39,000 --> 00:00:44,000
+The request is on my clipboard. I decide where to send it.
+
+10
+00:00:44,000 --> 00:00:49,000
+I mark the preview for a fix. Nothing is sent and no release is approved.
+
+11
+00:00:49,000 --> 00:00:54,000
+The same browser remembers my decision when I come back.
+
+12
+00:00:54,000 --> 00:00:59,000
+I can reopen the original evidence without running another check.
+

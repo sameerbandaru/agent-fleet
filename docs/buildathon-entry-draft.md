@@ -1,0 +1,45 @@
+# Agent Fleet | Burn the Chat entry
+
+**Track:** Application  
+**Bonus:** Best Use of Monid  
+**Repository:** https://github.com/sameerbandaru/agent-fleet  
+**Entry demo video:** `demo/Agent-Fleet-Check-Before-Shipping.mp4` (59s, 1080p/24, burned-in captions; upload to YouTube or Loom and paste the public link here before submitting)  
+**Captions:** `demo/Agent-Fleet-Check-Before-Shipping.srt`  
+**Earlier 1:53 walkthrough:** `demo/Agent-Fleet.mp4`
+
+## Entry copy
+
+**One line:** Agent Fleet turns overnight coding-agent activity into a Morning Brief — what changed, what needs a decision, and what needs fixing before release — where every answer is an OpenUI screen, not a wall of chat.
+
+**Description:** I built Agent Fleet for people who leave several coding agents running overnight. The Morning Brief shows what changed and why each item needs a look. Review a session, save your reasoning, or copy a handoff without typing a prompt — boards and comparisons are rendered with OpenUI.
+
+In **Check before shipping**, Monid captured two versions of a sample checkout ($0.002 each, $0.004 total). Both contain the same refund sentence, but the candidate moved it below **Confirm booking**. OpenUI renders an interactive screenshot comparison, so the reviewer sees what moved, copies a fix request, and marks the exact capture pair as needing a fix. The demo replays those two real Monid captures; it does not run tests, verify private code, or approve a release.
+
+## Why it fits the rubric
+
+- **Usefulness:** a recurring morning job for anyone running multiple coding agents — one queue of what needs attention, with evidence and a next step.
+- **Interface fit:** every answer is the right screen: Morning Brief, the Monid evidence comparison (an OpenUI `ShippingEvidence` component rendered from OpenUI Lang), saved live boards, token reports, handoffs.
+- **UX polish:** credential-free `npm run demo`, a 59-second captioned demo, SHA-256-checked evidence pair, device-local review state, and a 320 px-checked layout.
+
+## Ready-to-post social copy
+
+> I built Agent Fleet for @openuidev's #BurnTheChat: a Morning Brief for overnight coding agents, with a Check before shipping screen that compares two real Monid captures of a page and shows when the same words moved below the button. Every answer is an OpenUI screen, not a chat wall.
+>
+> Repo + 59s demo: https://github.com/sameerbandaru/agent-fleet
+
+(Replace the repo URL with the final public link and attach the 59s video or link it. Post publicly on X or LinkedIn and tag @openuidev.)
+
+## Submit checklist (account-bound)
+
+- [ ] Upload `demo/Agent-Fleet-Check-Before-Shipping.mp4` to YouTube (unlisted or public) or Loom.
+- [ ] Deploy the demo to Vercel with `FLEET_DEMO_MODE=1`, `FLEET_SHIP_CHECK_REPLAY=1`, and `NEXT_PUBLIC_SITE_URL=https://<deployed-origin>`; verify `/?demo=1` → **Check preview** loads both screenshots in an incognito window.
+- [ ] Save the entry on burnthechat.com with the repo link, video link, Application track and **Best Use of Monid** selected.
+- [ ] Publish the public X/LinkedIn post tagging @openuidev with the project link.
+- [ ] Confirm the repo link on the entry resolves to the pushed `main` that contains `demo/ship-check/evidence/` and the 59s video.
+- [ ] Entry edits close Dec 20 at 11:59 p.m. Pacific (Dec 21 at 1:29 p.m. IST). Only a new repo or package link requires a new social post when editing an existing entry.
+
+## Facts the demo must keep honest
+
+- Show sample pages and captured evidence only. Do not record secrets, private sessions or billing account details.
+- Show the screenshot comparison and its controls in the running app. Do not imply that opening the replay calls Monid. There is no live capture of the corrected page.
+- The [official buildathon rules](https://www.burnthechat.com/#rules) judge the Application track on usefulness, interface fit and UX polish (1–5 each, equal weight). They require a demo video of about one minute; a live app link is optional.

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Review your stay | Cedar Bay demo</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0; background:#f5f2eb; color:#193f39; font:16px/1.45 system-ui,sans-serif}
+main {width:min(100% - 28px,480px); margin:clamp(12px,4vh,46px) auto}
+header,.total {display:flex; align-items:center; justify-content:space-between; gap:8px}
+header {margin:0 2px 15px; font:italic 24px Georgia,serif}
+small {font:600 12px system-ui; color:#5b6861}
+article {background:white; border-radius:22px; border:1px solid #deded4; overflow:hidden; box-shadow:0 15px 40px #173d3610}
+svg {display:block;width:100%; height:auto}
+section {padding:clamp(16px,5vw,26px)}
+h1 {margin:0; font:normal clamp(25px,6vw,34px)/1.15 Georgia,serif; letter-spacing:-.03em}
+p {margin:6px 0 0; color:#52645e; font-size:15px}
+.total {border-top:1px solid #deded4; margin-top:18px; padding-top:14px}
+strong {font-size:23px}
+#policy {font-size:15px; margin:14px 0 0; padding:11px 14px; background:#edf4ec; color:#244d3d; border-radius:10px}
+button {width:100%; display:block; margin-top:18px; padding:15px; border:0; border-radius:12px; background:#164c40; color:white; font:600 17px system-ui; opacity:1; cursor:default}
+footer {padding:8px 4px}
+footer #policy {padding:0; background:none; font-size:14px; color:#52645e}
+</style>
+</head>
+<body>
+<main>
+<header>Cedar Bay <small>Demo checkout</small></header>
+<article>
+<svg aria-hidden="true" viewBox="0 0 480 130">
+  <path fill="#ffdfb2" d="M0 0H480V130H0Z"/>
+  <circle cx="320" cy="57" r="34" fill="#ff996b"/>
+  <path fill="#dbac87" d="M0 53L54 25 83 45 122 35 227 80 275 66 360 89 412 45 480 77V130H0Z"/>
+  <path fill="#83ad9a" d="M0 82H480V130H0Z"/>
+  <path fill="#387665" d="M0 45L85 62 143 80 228 96H0ZM480 50L328 95H480Z"/>
+  <path fill="#164c40" d="M0 67L75 84 154 115 276 130H0ZM480 77L425 108 320 130H480Z"/>
+  <path stroke="#ffe9bb" stroke-width="2" d="M277 90h52m-28 7h46m-57 6h35m-38 10h66"/>
+</svg>
+<section>
+<h1>Bayview cottage</h1>
+<p>20 to 22 December · 2 guests</p>
+<div class="total">2 nights <strong>₹8,400</strong></div>
+
+<button id="checkout" type="button" disabled>Confirm booking</button>
+</section>
+</article>
+<footer><p id="policy">Cancel by 6 PM on 18 December for a full refund.</p></footer>
+</main>
+</body>
+</html>

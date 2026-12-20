@@ -1,5 +1,10 @@
 # Agent Fleet
 
+> **Entry demo (59s):** [`Agent-Fleet-Check-Before-Shipping.mp4`](Agent-Fleet-Check-Before-Shipping.mp4)
+> with [captions](Agent-Fleet-Check-Before-Shipping.srt). It walks through
+> **Check before shipping** and the two Monid captures. This file documents the
+> earlier 1:53 walkthrough (`Agent-Fleet.mp4`).
+
 **One place to pick up where your coding agents left off.**
 
 When several coding agents run overnight, the first job in the morning is figuring out which sessions need attention. Agent Fleet brings that work into a review inbox.

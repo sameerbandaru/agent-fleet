@@ -3,6 +3,7 @@ import { getTriageContext } from "@/lib/triage";
 import { demoFleetData } from "@/lib/demo-fleet";
 import { isLiveConfigured } from "@/lib/fleet-data";
 import { median } from "@/lib/triage-rules";
+import { hasShipCheckEvidence } from "@/lib/ship-check-evidence.server";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +67,7 @@ export default async function HomePage({
   return (
     <CommandCenter
       key="demo"
+      shipCheckReplay={demo && await hasShipCheckEvidence()}
       demo
       liveUnavailable={!demo && isLiveConfigured()}
       cost={null}

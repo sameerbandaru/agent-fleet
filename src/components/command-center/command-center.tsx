@@ -34,6 +34,7 @@ import {
 import { FleetMark } from "@/components/fleet-mark";
 import { CollisionRadar } from "./collision-radar";
 import { DecisionCards } from "./decision-cards";
+import { ShipCheckReplay } from "./ship-check-replay";
 import { decisionStorageKey } from "@/lib/decision-cards";
 import { OvernightReplay } from "./overnight-replay";
 import { BudgetReserve } from "./budget-reserve";
@@ -80,7 +81,7 @@ import "./workspace.css";
 type Input = TriageInput & { settings: FleetSettings };
 type UsagePoint = { provider: string; tokens: number; costUsd: number | null };
 type Scope = "today-tokens" | "today-cost" | "24h" | "recently-synced";
-type Props = { demo: boolean; input: Input; cost: number | null; liveUnavailable?: boolean; dailyUsage?: UsagePoint[] };
+type Props = { demo: boolean; input: Input; cost: number | null; liveUnavailable?: boolean; dailyUsage?: UsagePoint[]; shipCheckReplay?: boolean };
 type Local = { states: Input["states"]; settings: Input["settings"] };
 const key = "agent-fleet-sandbox-v2";
 const icons = {
@@ -117,7 +118,7 @@ export function CommandCenter(props: Props) {
   );
 }
 
-function Workspace({ demo, input: sourceInput, cost, dailyUsage }: Props) {
+function Workspace({ demo, input: sourceInput, cost, dailyUsage, shipCheckReplay }: Props) {
   const [day, setDay] = useState<1 | 2>(1);
   const input = demo ? demoReplayInput(sourceInput, day) : sourceInput;
   const [scope, setScope] = useState<Scope>();
@@ -621,6 +622,7 @@ function Workspace({ demo, input: sourceInput, cost, dailyUsage }: Props) {
               <button className="outline" onClick={() => go("board")}>{sampleSaved ? "Open saved sample board" : "Open sample board"}</button>
             </div><small>These are example sessions. Real agents are not contacted.</small>
           </section>}
+          {demo && brief && shipCheckReplay && <ShipCheckReplay />}
           {brief && <section className="box" aria-label="Plan the next shift">
             <h2>Plan the next shift</h2>
             <div className="fleet-tool-grid">

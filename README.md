@@ -4,12 +4,50 @@
 work, investigate unusual token usage, and prepare a handoff to another
 agent. Fleet reads session metadata from Claude Code, OpenCode, and Droid.
 
-[![Agent Fleet demo cover](demo/Agent-Fleet-cover.jpg)](https://raw.githubusercontent.com/sameerbandaru/agent-fleet/main/demo/Agent-Fleet.mp4)
+[![Agent Fleet — Check before shipping](public/og.jpg)](https://raw.githubusercontent.com/sameerbandaru/agent-fleet/main/demo/Agent-Fleet-Check-Before-Shipping.mp4)
 
-[Watch the 1:53 demo](https://raw.githubusercontent.com/sameerbandaru/agent-fleet/main/demo/Agent-Fleet.mp4) · [Captions](demo/Agent-Fleet.srt) · [Video chapters](demo/Submission.md)
+[Watch the 59-second entry demo](https://raw.githubusercontent.com/sameerbandaru/agent-fleet/main/demo/Agent-Fleet-Check-Before-Shipping.mp4) · [Captions](demo/Agent-Fleet-Check-Before-Shipping.srt) · [Earlier 1:53 walkthrough](https://raw.githubusercontent.com/sameerbandaru/agent-fleet/main/demo/Agent-Fleet.mp4)
 
-Built for [Burn The Chat](https://burnthechat.com) (Application track) with
-[OpenUI](https://www.openui.com) and Supabase.
+Built for [Burn The Chat](https://burnthechat.com) (Application track,
+**Best Use of Monid**) with [OpenUI](https://www.openui.com),
+[Monid](https://monid.ai) and Supabase.
+
+## Try it for judges
+
+Requires Node.js 22 or newer. No provider key, database or Monid credits needed:
+
+```bash
+npm ci
+npm run demo
+```
+
+Open http://127.0.0.1:3000/?demo=1 and choose **Check preview** in Morning Brief.
+
+1. **Morning Brief** — the sample decision is "Show cancellation terms before checkout." Choose **Check preview**.
+2. **Compare** — choose **Show approved**, drag the slider, then choose **Show candidate**. The same refund sentence sits above Confirm booking in the reference and in the footer below it in the candidate.
+3. **Decide** — **Copy fix request** copies text only. **Mark needs fix** saves the decision on this device; reload and choose **Revisit this preview**.
+
+This replays two saved Monid captures of synthetic pages (recorded cost:
+$0.004 total). It does not call Monid, approve a release or check a corrected
+page. See [capture proof and replay setup](docs/ship-check-spike.md).
+
+## How OpenUI and Monid do the work
+
+- **Monid captured both pages** through its API on Dec 15, 2026: USD $0.002 per
+  capture, $0.004 total, each returning a 1920 x 1080 PNG, HTML and Markdown.
+  The two 560 x 560 crops are bundled under
+  [`demo/ship-check/evidence/`](demo/ship-check/evidence/README.md), checked by
+  SHA-256, and served only as that exact recorded pair.
+- **The comparison is an OpenUI screen.** `ShippingEvidence` is defined with
+  `defineComponent` and rendered by `Renderer` from an OpenUI Lang program
+  (`root = ShippingEvidence("cedar-bay-55ef13b997db-3d2ed758911b")`) in
+  `src/components/command-center/ship-check-replay.tsx`. The rest of the
+  workspace is OpenUI too: saved boards are OpenUI Lang programs rendered by
+  `LiveArtifactRenderer`, and the model creates or edits them with
+  `create_dashboard` / `edit_dashboard`.
+- **Honest limits.** The evidence card is a fixed snapshot pair (`pairId`
+  only); the replay makes no provider request; **Copy fix request** copies
+  text and sends nothing; no release is approved.
 
 ## The Command Center
 
@@ -104,6 +142,7 @@ fictional fleet. To go live:
 ## Useful commands
 
 ```bash
+npm run demo             # credential-free judge demo (FLEET_DEMO_MODE + Monid replay)
 npm run dev              # Next.js dev server
 npm test                 # triage, pricing, and data-tool tests
 npm run typecheck        # TypeScript
@@ -116,19 +155,23 @@ npm run seed:dashboard   # create the Morning Brief OpenUI dashboard
 
 Set `FLEET_DEMO_MODE=1` to run without live credentials or model calls.
 
-The sandbox has two sample snapshots. In a fresh browser profile:
+`npm run demo` sets `FLEET_DEMO_MODE=1` and `FLEET_SHIP_CHECK_REPLAY=1` for
+you. The sandbox has two sample snapshots. In a fresh browser profile:
 
-1. Open [the sandbox](http://localhost:3000/?demo=1), review the first flagged
-   session, then **Save and mark reviewed**. Review one other session as a control.
-2. Select **Advance to tomorrow**. The changed session returns for review;
+1. Open [the sandbox](http://127.0.0.1:3000/?demo=1) and choose **Check
+   preview** in Morning Brief to compare the two saved Monid captures.
+2. Review the first flagged session, then **Save and mark reviewed**. Review
+   one other session as a control.
+3. Select **Advance to tomorrow**. The changed session returns for review;
    the unchanged session stays reviewed. Open the returned session to compare
    what you saw before with the new evidence.
-3. Choose **Open sample board** and **Save sample board**. Reopen it from the
+4. Choose **Open sample board** and **Save sample board**. Reopen it from the
    brief to see the same OpenUI layout without a model call.
 
 Reviews, notes, alerts, and the saved sample board stay in your browser.
 The replay uses fictional data and doesn't start or control other agents.
-See the [buildathon walkthrough](docs/demo-script.md) for the new demo sequence.
+See the [entry demo notes](docs/buildathon-entry-draft.md) and the
+[longer walkthrough](docs/demo-script.md).
 
 The `?demo=1` query parameter only switches the visible workspace; it does not
 protect live routes. For a public sandbox, set `FLEET_DEMO_MODE=1` on the
@@ -146,7 +189,9 @@ Optional:
 
 - `OPENUI_DASHBOARD_MODEL` — model that builds/edits dashboards
 - `FLEET_DEMO_MODE=1` — run the local sandbox and disable live API routes
+- `FLEET_SHIP_CHECK_REPLAY=1` — expose the recorded Monid evidence pair in demo mode
 - `DEMO_DAILY_TOKEN_BUDGET` — demo budget (defaults to 2,000,000)
+- `NEXT_PUBLIC_SITE_URL` — public origin for Open Graph/Twitter preview URLs
 
 Existing private installations must apply the [inspected-review migration](supabase/migrations/20261214135000_review_inspected_snapshot.sql) before using the new review action. The sandbox does not need a database.
 
