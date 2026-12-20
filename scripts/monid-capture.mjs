@@ -123,7 +123,9 @@ async function inspect(args) {
 
 async function list(args) {
   const limit = Number(argValue(args, "--limit", "10"));
-  const { data } = await call("GET", `/v1/runs?limit=${encodeURIComponent(limit)}`);
+  const cursor = argValue(args, "--cursor", "");
+  const query = `limit=${encodeURIComponent(limit)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+  const { data } = await call("GET", `/v1/runs?${query}`);
   for (const run of data.items ?? []) {
     const cost = costOf(run);
     console.log(`${run.runId}  ${run.status}  HTTP ${run.providerResponse?.httpStatus ?? "?"}  ${usd(cost?.value)}  ${run.provider} ${run.endpoint}  ${run.createdAt}`);
@@ -171,10 +173,14 @@ async function capture(args) {
   const { data: details } = await call("POST", "/v1/inspect", { provider, endpoint });
   const price = priceOf(details);
   if (!price) throw new Error("This endpoint has no listed USD price. Refusing to run an unpriced capture.");
-  if (price.amount > maxUsd) {
-    throw new Error(`Endpoint price ${usd(price.amount)} exceeds the approved cap ${usd(maxUsd)}. Refusing to run.`);
+  if (price.type !== "PER_CALL" && !hasFlag(args, "--allow-metered")) {
+    throw new Error(`Endpoint pricing is ${price.type}, so the final cost can exceed the unit price. Refusing unless --allow-metered is passed after reviewing the endpoint.`);
   }
-  const estimate = price.type === "PER_RESULT" ? `at least ${usd(price.amount)} (${price.type})` : `${usd(price.amount)} (${price.type})`;
+  const unitCost = price.amount + (typeof price.flatFee === "number" ? price.flatFee : 0);
+  if (unitCost > maxUsd) {
+    throw new Error(`Endpoint price ${usd(unitCost)} exceeds the approved cap ${usd(maxUsd)}. Refusing to run.`);
+  }
+  const estimate = price.type === "PER_CALL" ? `${usd(unitCost)} (${price.type})` : `at least ${usd(unitCost)} (${price.type}; total depends on result count)`;
   console.log(`${details.providerName ?? provider} ${endpoint}`);
   console.log(`Listed price: ${estimate}; cap: ${usd(maxUsd)}; label: ${label}`);
   if (!hasFlag(args, "--yes")) {

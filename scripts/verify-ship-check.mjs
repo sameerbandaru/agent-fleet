@@ -79,6 +79,13 @@ try {
   assert.equal(await page.getByRole("button", { name: "Mark needs fix" }).getAttribute("aria-pressed"), "true");
   await page.getByText("OpenUI program · 7 statements").click();
   assert.match(await page.locator("pre").first().innerText(), /root = Col\(\[decision, finding, compare, facts, copy, review\], 10\)/);
+
+  // The sample replay board is a second viewable OpenUI Lang program.
+  await page.getByRole("button", { name: "Open sample board" }).click();
+  await page.getByText("Sample OpenUI board", { exact: false }).waitFor();
+  await page.getByText("OpenUI program · 4 statements").click();
+  assert.match(await page.locator(".openui-program pre").innerText(), /root = Col\(\[header, chart, details\]\)/);
+  if (shots) await page.locator(".fleet-canvas").screenshot({ path: resolve(shots, "sample-board.png") });
   assert.deepEqual(errors, []);
 
   // Phone width: the OpenUI screen stacks without horizontal overflow.

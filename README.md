@@ -40,6 +40,8 @@ page. See [capture proof and replay setup](docs/ship-check-spike.md).
 | --- | --- |
 | ![Morning Brief with the sample decision](demo/screenshots/morning-brief.png) | ![The OpenUI comparison screen with two saved Monid captures](demo/screenshots/ship-check-open.png) |
 
+![The sample replay board, with its OpenUI program shown below the board](demo/screenshots/sample-board.png)
+
 ## How OpenUI and Monid do the work
 
 - **Monid captured both pages** through its API on Dec 15, 2026: USD $0.002 per
@@ -76,6 +78,20 @@ page. See [capture proof and replay setup](docs/ship-check-spike.md).
   program takes no model-generated content); the replay makes no provider
   request; **Copy fix request** copies text and sends nothing; no release is
   approved.
+
+## Application-track fit
+
+- **Usefulness:** a recurring morning job for anyone running several coding
+  agents overnight — one evidence-backed queue of what needs attention, what it
+  costs, and the next step (review, handoff, or a check before shipping).
+- **Interface fit:** every answer is the right screen instead of a chat wall:
+  the Morning Brief, a 7-statement OpenUI Lang evidence comparison with its
+  program viewable in the app, a 4-statement OpenUI replay board, saved live
+  OpenUI boards, token reports and handoffs.
+- **UX polish:** credential-free live demo and `npm run demo`, 59-second
+  captioned video, 53 passing tests, TypeScript and production build checks,
+  keyboard/320 px browser verification (`scripts/verify-ship-check.mjs`),
+  SHA-256-checked evidence pair, and explicit honest limits below.
 
 ## The Command Center
 
@@ -193,7 +209,8 @@ npm run monid -- capture <provider> <endpoint> --input-file capture-input.json -
 ```
 
 The client refuses endpoints without a listed USD price, refuses runs above
-`--max-usd`, never retries a paid run automatically, polls async runs to a
+`--max-usd`, refuses metered `PER_RESULT` pricing unless `--allow-metered` is
+passed, never retries a paid run automatically, polls async runs to a
 terminal status, checks the provider HTTP status, and writes raw results only
 under the ignored `.data/monid-captures/` folder. Do not publish raw receipts
 or keys; the app's replay stays bound to the exact recorded pair.
