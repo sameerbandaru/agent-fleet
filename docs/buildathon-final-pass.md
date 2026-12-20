@@ -31,9 +31,9 @@ Hold the verified UI for recording. Next useful evidence: cloud production build
 
 ## Recording complete
 
-- Final demo: demo/Agent-Fleet-Check-Before-Shipping.mp4
-- Caption file: demo/Agent-Fleet-Check-Before-Shipping.srt
-- The actual browser walkthrough and synthetic screenshots produced a 59-second 1080p/24 fps H.264/AAC video with burned-in captions. Full decode passed. It shows the saved evidence and human revisit without implying a new capture or a shipped fix.
+- Final demo: demo/Agent-Fleet-Morning-Review.mp4 (1:55, 1080p/60, H.264/AAC) with captions in demo/Agent-Fleet-Morning-Review.srt and cover in demo/Agent-Fleet-Morning-Review.jpg.
+- 22-second preview: demo/Agent-Fleet-Preview.mp4 and demo/Agent-Fleet-Preview.webp.
+- The earlier 59-second Check before shipping recording and the older 1:53 walkthrough were replaced and removed.
 - Windows localhost preview remains stopped. Clean production verification on the cloud is pending. The video is for private Library delivery only; no public upload or posting, deployment, new destination submission, commit or push.
 
 ## Clean production verification complete

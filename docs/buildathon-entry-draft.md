@@ -4,9 +4,10 @@
 **Bonus:** Best Use of Monid  
 **Repository:** https://github.com/sameerbandaru/agent-fleet  
 **Live demo:** https://agent-fleet-ecru.vercel.app/?demo=1 (deployed with `FLEET_DEMO_MODE=1`, `FLEET_SHIP_CHECK_REPLAY=1`, `NEXT_PUBLIC_SITE_URL=https://agent-fleet-ecru.vercel.app`)  
-**Entry demo video:** `demo/Agent-Fleet-Check-Before-Shipping.mp4` (59s, 1080p/24, burned-in captions; upload to YouTube or Loom and paste the public link here before submitting)  
-**Captions:** `demo/Agent-Fleet-Check-Before-Shipping.srt`  
-**Earlier 1:53 walkthrough:** `demo/Agent-Fleet.mp4`
+**Entry demo video:** `demo/Agent-Fleet-Morning-Review.mp4` (1:55, 1080p/60; upload to YouTube or Loom and paste the public link here before submitting)  
+**Captions:** `demo/Agent-Fleet-Morning-Review.srt`  
+**Cover:** `demo/Agent-Fleet-Morning-Review.jpg`  
+**22-second preview:** `demo/Agent-Fleet-Preview.mp4` (plus `demo/Agent-Fleet-Preview.webp`)
 
 ## Entry copy
 
@@ -20,24 +21,24 @@ In **Check before shipping**, Monid captured two versions of a sample checkout (
 
 - **Usefulness:** a recurring morning job for anyone running multiple coding agents — one queue of what needs attention, with evidence and a next step.
 - **Interface fit:** every answer is the right screen: Morning Brief, the Monid evidence comparison (a 7-statement OpenUI Lang program composed from `Col`, `Text` and five registered `ShipCheck*` components, with an in-app OpenUI program viewer), saved live boards, token reports, handoffs.
-- **UX polish:** credential-free `npm run demo`, a 59-second captioned demo, SHA-256-checked evidence pair, device-local review state, and a 320 px-checked layout.
+- **UX polish:** credential-free `npm run demo`, a 1:55 captioned demo, SHA-256-checked evidence pair, device-local review state, and a 320 px-checked layout.
 
 ## Ready-to-post social copy
 
 > I built Agent Fleet for @openuidev's #BurnTheChat: a Morning Brief for overnight coding agents, with a Check before shipping screen that compares two real Monid captures of a page and shows when the same words moved below the button. Every answer is an OpenUI screen, not a chat wall.
 >
 > Try it: https://agent-fleet-ecru.vercel.app/?demo=1
-> Repo + 59s demo: https://github.com/sameerbandaru/agent-fleet
+> Repo + 1:55 demo: https://github.com/sameerbandaru/agent-fleet
 
-(Attach the 59s video or link it. Post publicly on X or LinkedIn and tag @openuidev.)
+(Attach the 1:55 demo video or link it. Post publicly on X or LinkedIn and tag @openuidev.)
 
 ## Submit checklist (account-bound)
 
 - [x] Deploy the demo to Vercel with `FLEET_DEMO_MODE=1`, `FLEET_SHIP_CHECK_REPLAY=1`, and `NEXT_PUBLIC_SITE_URL=https://agent-fleet-ecru.vercel.app`; `/?demo=1` → **Check preview** loads both screenshots and both `/api/ship-check/*` routes return 200.
-- [ ] Upload `demo/Agent-Fleet-Check-Before-Shipping.mp4` to YouTube (unlisted or public) or Loom and paste the link in the entry.
+- [ ] Upload `demo/Agent-Fleet-Morning-Review.mp4` to YouTube (unlisted or public) or Loom and paste the link in the entry.
 - [ ] Save the entry on burnthechat.com with the repo link, live demo link, video link, Application track and **Best Use of Monid** selected.
 - [ ] Publish the public X/LinkedIn post tagging @openuidev with the project link and live demo link.
-- [ ] Confirm the repo link on the entry resolves to the pushed `main` that contains `demo/ship-check/evidence/`, the OpenUI program viewer, the Monid operator client and the 59s video.
+- [ ] Confirm the repo link on the entry resolves to the pushed `main` that contains `demo/ship-check/evidence/`, the OpenUI program viewer, the Monid operator client and the 1:55 demo.
 - [ ] Entry edits close Dec 20 at 11:59 p.m. Pacific (Dec 21 at 1:29 p.m. IST). Only a new repo or package link requires a new social post when editing an existing entry.
 
 ## Facts the demo must keep honest

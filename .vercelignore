@@ -8,3 +8,11 @@ node_modules
 .vercel
 tsconfig.tsbuildinfo
 supabase/.temp
+
+# Demo media is served from GitHub, not the app deployment.
+# Keep demo/ship-check (the evidence pair is read by /api/ship-check/*).
+demo/*.mp4
+demo/*.srt
+demo/*.jpg
+demo/*.webp
+demo/screenshots

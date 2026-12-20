@@ -1,0 +1,132 @@
+1
+00:00:00,320 --> 00:00:01,953
+Would you ship this checkout?
+
+2
+00:00:02,150 --> 00:00:04,530
+Take a second. Where’s the refund deadline?
+
+3
+00:00:05,060 --> 00:00:07,483
+I left four coding agents working overnight.
+
+4
+00:00:07,780 --> 00:00:10,608
+This is what I see in Agent Fleet the next morning.
+
+5
+00:00:11,050 --> 00:00:14,795
+Seven items to review. One decision I want to check first.
+
+6
+00:00:15,120 --> 00:00:18,247
+Guests need to see the cancellation terms before they book.
+
+7
+00:00:18,630 --> 00:00:22,823
+Check preview opens two real Monid captures of a sample checkout.
+
+8
+00:00:23,250 --> 00:00:26,270
+Here’s the approved version. The deadline comes first.
+
+9
+00:00:26,660 --> 00:00:30,789
+Drag across to the candidate, and the same sentence drops into the footer.
+
+10
+00:00:31,080 --> 00:00:33,780
+A search for the words would pass on both pages.
+
+11
+00:00:34,130 --> 00:00:37,342
+Those two captures cost $0.004 in total.
+
+12
+00:00:37,540 --> 00:00:39,365
+I can replay them here for free.
+
+13
+00:00:39,720 --> 00:00:43,529
+OpenUI builds this whole review screen from seven statements.
+
+14
+00:00:43,950 --> 00:00:46,799
+Here’s the comparison, the evidence, and the decision.
+
+15
+00:00:47,150 --> 00:00:50,021
+I’ll copy the fix request. Nothing gets sent.
+
+16
+00:00:50,700 --> 00:00:53,101
+And I’ll mark this version as needing a fix.
+
+17
+00:00:53,520 --> 00:00:57,223
+Even after a reload, my decision stays with this exact pair.
+
+18
+00:00:57,720 --> 00:01:00,143
+Now, back to that slow dashboard query.
+
+19
+00:01:00,430 --> 00:01:04,389
+One session used almost 319,000 tokens.
+
+20
+00:01:04,570 --> 00:01:06,246
+Most of that went to input.
+
+21
+00:01:06,710 --> 00:01:10,669
+I’ll leave myself a note to check the query plan before I run it again.
+
+22
+00:01:11,020 --> 00:01:13,613
+Fleet saves what I looked at along with my note.
+
+23
+00:01:13,890 --> 00:01:15,971
+The session drops out of my inbox.
+
+24
+00:01:16,530 --> 00:01:19,934
+Collision Radar shows two sessions in the same workspace.
+
+25
+00:01:20,160 --> 00:01:24,801
+I can split the work. One handles implementation, the other handles tests.
+
+26
+00:01:25,230 --> 00:01:30,362
+A 200,000-token run fits, even with 100,000 in reserve.
+
+27
+00:01:30,970 --> 00:01:33,862
+Here’s my token board for day one. I’ll save it.
+
+28
+00:01:34,460 --> 00:01:36,435
+Now, let’s advance to tomorrow.
+
+29
+00:01:36,980 --> 00:01:39,872
+Same layout, fresh numbers. No new model call.
+
+30
+00:01:40,230 --> 00:01:41,906
+And look who’s back in my brief.
+
+31
+00:01:42,640 --> 00:01:46,684
+Five more tool calls, and 24,600 more tokens.
+
+32
+00:01:47,020 --> 00:01:49,891
+I can see exactly what changed since I reviewed it.
+
+33
+00:01:50,590 --> 00:01:53,354
+Agent Fleet. Pick up where your agents left off.
+

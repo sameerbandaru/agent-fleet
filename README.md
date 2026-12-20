@@ -4,9 +4,9 @@
 work, investigate unusual token usage, and prepare a handoff to another
 agent. Fleet reads session metadata from Claude Code, OpenCode, and Droid.
 
-[![Agent Fleet — Check before shipping](public/og.jpg)](https://raw.githubusercontent.com/sameerbandaru/agent-fleet/main/demo/Agent-Fleet-Check-Before-Shipping.mp4)
+[![Agent Fleet — Morning Review demo](public/og.jpg)](https://raw.githubusercontent.com/sameerbandaru/agent-fleet/main/demo/Agent-Fleet-Morning-Review.mp4)
 
-[Watch the 59-second entry demo](https://raw.githubusercontent.com/sameerbandaru/agent-fleet/main/demo/Agent-Fleet-Check-Before-Shipping.mp4) · [Captions](demo/Agent-Fleet-Check-Before-Shipping.srt) · [Earlier 1:53 walkthrough](https://raw.githubusercontent.com/sameerbandaru/agent-fleet/main/demo/Agent-Fleet.mp4)
+[Watch the 1:55 demo](https://raw.githubusercontent.com/sameerbandaru/agent-fleet/main/demo/Agent-Fleet-Morning-Review.mp4) · [Captions](demo/Agent-Fleet-Morning-Review.srt) · [22-second preview](https://raw.githubusercontent.com/sameerbandaru/agent-fleet/main/demo/Agent-Fleet-Preview.mp4)
 
 Built for [Burn The Chat](https://burnthechat.com) (Application track,
 **Best Use of Monid**) with [OpenUI](https://www.openui.com),
@@ -240,8 +240,8 @@ you. The sandbox has two sample snapshots. In a fresh browser profile:
 
 Reviews, notes, alerts, and the saved sample board stay in your browser.
 The replay uses fictional data and doesn't start or control other agents.
-See the [entry demo notes](docs/buildathon-entry-draft.md) and the
-[longer walkthrough](docs/demo-script.md).
+See the [entry notes](docs/buildathon-entry-draft.md) and the
+[1:55 demo](https://raw.githubusercontent.com/sameerbandaru/agent-fleet/main/demo/Agent-Fleet-Morning-Review.mp4).
 
 The `?demo=1` query parameter only switches the visible workspace; it does not
 protect live routes. For a public sandbox, set `FLEET_DEMO_MODE=1` on the
